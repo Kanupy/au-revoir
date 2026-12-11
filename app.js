@@ -92,7 +92,7 @@
     const pireRarete = [tirage.nom, ...tirage.adjectifs].reduce((m, x) => Math.max(m, ORDRE.indexOf(x.rarete)), 0);
     const badgeNeant = pireRarete > 0 ? `<span class="badge r-${ORDRE[pireRarete]}">${RARETES[ORDRE[pireRarete]].label}</span>` : "";
     etapes = [
-      ...tirage.restants.map((f) => ({ qui: f, txt: "Et je te dis…" })),
+      ...tirage.restants.map((f) => ({ qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
       { qui: auHasard(tirage.restants), txt: `En toute ${motHTML(tirage.toute)}.` },
       { qui: auHasard(tirage.restants), txt: "Ça sera très rapide." },
       { qui: auHasard(tirage.restants), txt: "Après, il n'y aura plus rien." },
@@ -161,7 +161,7 @@
   function texteAuRevoir() {
     const t = tirage;
     const neant = [elision(t.nom.mot), ...t.adjectifs.map((a) => a.mot)].join(" ");
-    return `${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` + t.restants.map(() => "Et je te dis…").join(" ") +
+    return `${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` + t.restants.map(() => (t.partant === TOUS ? "Et je vous dis…" : "Et je te dis…")).join(" ") +
       `\nEn toute ${t.toute.mot}.\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\nSeulement ${neant}.\n` +
       "🫰".repeat(t.claquements.length) + "\n\nau revoir.";
   }
