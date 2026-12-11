@@ -2,6 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const ORDRE = ["commune", "rare", "epique", "legendaire"];
   const CLE = "aurevoir-collection-v1";
+  const TOUS = "TOUS";
+  const nomCible = (p) => (p === TOUS ? FRERES.slice(0, -1).join(", ") + " et " + FRERES[FRERES.length - 1] : p);
 
   // ---------- Hasard ----------
   const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)];
@@ -45,7 +47,7 @@
   const elision = (nom) => (/^[aeiouyéèêâîôûœh]/i.test(nom) ? "l'" + nom : "le " + nom);
 
   function tirerAuRevoir(partant) {
-    const restants = melanger(FRERES.filter((f) => f !== partant));
+    const restants = melanger(partant === TOUS ? FRERES : FRERES.filter((f) => f !== partant));
     const toute = tirerDans(EN_TOUTE);
     const nom = tirerDans(NEANT_NOMS);
     const nb = tiragePondere(NB_ADJECTIFS).n;
@@ -79,7 +81,9 @@
 
   function lancer(partant) {
     tirage = tirerAuRevoir(partant);
-    $("cible").textContent = partant;
+    $("cible").textContent = nomCible(partant);
+    document.querySelector("#pointage .doigt").textContent = partant === TOUS ? "👉👈" : "👉";
+    $("pointage").classList.toggle("tous", partant === TOUS);
     $("lignes").innerHTML = "";
     $("zone-claquement").classList.add("cache");
     $("btn-suivant").classList.remove("cache");
@@ -157,7 +161,7 @@
   function texteAuRevoir() {
     const t = tirage;
     const neant = [elision(t.nom.mot), ...t.adjectifs.map((a) => a.mot)].join(" ");
-    return `👉 ${t.partant}\n` + t.restants.map(() => "Et je te dis…").join(" ") +
+    return `${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` + t.restants.map(() => "Et je te dis…").join(" ") +
       `\nEn toute ${t.toute.mot}.\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\nSeulement ${neant}.\n` +
       "🫰".repeat(t.claquements.length) + "\n\nau revoir.";
   }
@@ -197,6 +201,10 @@
     b.onclick = () => lancer(f);
     $("choix-freres").appendChild(b);
   });
+  const bTous = document.createElement("button");
+  bTous.className = "btn frere secondaire"; bTous.textContent = "Tout le monde";
+  bTous.onclick = () => lancer(TOUS);
+  $("choix-freres").appendChild(bTous);
   $("btn-suivant").onclick = suivant;
   $("btn-claquer").onclick = claquer;
   $("btn-rejouer").onclick = () => lancer(tirage.partant);
