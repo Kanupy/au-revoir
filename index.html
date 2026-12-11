@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b1a">
+  <title>Au revoir</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="etoiles" aria-hidden="true"></div>
+
+  <!-- Accueil -->
+  <section id="ecran-accueil" class="ecran actif">
+    <h1>Au revoir</h1>
+    <p class="sous-titre">La cérémonie officielle.</p>
+    <p class="question">Qui s'en va&nbsp;?</p>
+    <div id="choix-freres" class="choix"></div>
+    <button id="btn-collection" class="btn secondaire">📜 Ma collection <span id="compteur-collection"></span></button>
+  </section>
+
+  <!-- Cérémonie -->
+  <section id="ecran-ceremonie" class="ecran">
+    <div id="pointage">
+      <span class="doigt">👉</span><span id="cible" class="cible"></span>
+    </div>
+    <div id="lignes"></div>
+    <div id="zone-claquement" class="cache">
+      <p id="tour-claquement"></p>
+      <button id="btn-claquer" class="btn claquer">🫰</button>
+      <p id="reste-claquement" class="petit"></p>
+    </div>
+    <button id="btn-suivant" class="btn">Suivant</button>
+  </section>
+
+  <!-- Au revoir -->
+  <section id="ecran-fin" class="ecran">
+    <p id="au-revoir">au revoir.</p>
+    <div id="apres" class="cache">
+      <div id="decouvertes"></div>
+      <button id="btn-rejouer" class="btn">Encore un au revoir</button>
+      <button id="btn-partager" class="btn secondaire">Partager</button>
+      <button id="btn-accueil" class="btn lien">Retour</button>
+    </div>
+  </section>
+
+  <!-- Collection -->
+  <section id="ecran-collection" class="ecran">
+    <h2>Ma collection</h2>
+    <p id="progression" class="petit"></p>
+    <div id="grille-collection"></div>
+    <button id="btn-retour-collection" class="btn">Retour</button>
+  </section>
+
+  <div id="toast" class="cache"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
