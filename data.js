@@ -54,3 +54,11 @@ const ECHANGES_TOUTE = [
 
 // Onomatopées affichées à chaque claquement
 const ONOMATOPEES = ["CLAC !", "TCHAK !", "SNAP !", "PAF !", "CLIC !", "TAC !", "SHPLAK !"];
+
+// "Les deux ... " : juste avant le néant
+const DEUX_DERNIERS = {
+  commune: ["Les deux derniers mots", "Les deux ultimes", "Les deux derniers", "Les deux ultimes mots"],
+  rare: ["Les deux mots de la fin", "Les deux tout derniers mots", "Les deux mots finaux", "Les deux mots terminaux"],
+  epique: ["Les deux mots suprêmes", "Les deux derniers des derniers", "Les deux mots testamentaires"],
+  legendaire: ["Les deux ultimissimes", "Les deux mots de la fin de la fin"],
+};

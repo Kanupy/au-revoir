@@ -29,6 +29,7 @@
   const sauverCollection = (s) => localStorage.setItem(CLE, JSON.stringify([...s]));
   const CATEGORIES = [
     { id: "toute", titre: "En toute…", table: EN_TOUTE },
+    { id: "deux", titre: "Les deux…", table: DEUX_DERNIERS },
     { id: "nom", titre: "Seulement le…", table: NEANT_NOMS },
     { id: "adj", titre: "…et ses adjectifs", table: NEANT_ADJECTIFS },
   ];
@@ -53,13 +54,10 @@
 
   // ---------- Effets graphiques ----------
   const fx = $("fx"), ctx = fx.getContext("2d");
-  const ciel = $("ciel"), cctx = ciel.getContext("2d");
-  let L = 0, H = 0, dpr = 1, particules = [], etoiles = [], filantes = [];
+  let L = 0, H = 0, dpr = 1, particules = [];
   function redim() {
     dpr = Math.min(window.devicePixelRatio || 1, 2); L = innerWidth; H = innerHeight;
-    for (const [c, x] of [[fx, ctx], [ciel, cctx]]) { c.width = L * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    etoiles = Array.from({ length: Math.round(L * H / 4000) }, () => ({
-      x: Math.random() * L, y: Math.random() * H, r: Math.random() * 1.4 + .3, p: Math.random() * 6.28, v: Math.random() * .15 + .02 }));
+    for (const [c, x] of [[fx, ctx]]) { c.width = L * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
   }
   addEventListener("resize", redim); redim();
 
@@ -87,32 +85,7 @@
     c.closePath(); c.fill();
   }
 
-  let aspiration = 0;  // > 0 : les étoiles tombent dans le trou noir
   function boucle(t) {
-    // Ciel étoilé
-    cctx.clearRect(0, 0, L, H);
-    const cx = L / 2, cy = H / 2;
-    for (const e of etoiles) {
-      if (aspiration > 0) {
-        const dx = cx - e.x, dy = cy - e.y, d = Math.hypot(dx, dy) || 1;
-        e.x += dx / d * aspiration * (2 + 200 / d) + dy / d * aspiration * 1.5;
-        e.y += dy / d * aspiration * (2 + 200 / d) - dx / d * aspiration * 1.5;
-        if (d < 15) { e.x = Math.random() < .5 ? 0 : L; e.y = Math.random() * H; }
-      } else { e.y -= e.v; if (e.y < 0) e.y = H; }
-      cctx.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 900 + e.p));
-      cctx.fillStyle = "#fff"; cctx.beginPath(); cctx.arc(e.x, e.y, e.r, 0, 6.28); cctx.fill();
-    }
-    if (Math.random() < .006) filantes.push({ x: Math.random() * L, y: Math.random() * H * .5, vx: 9 + Math.random() * 6, vy: 4 + Math.random() * 3, vie: 1 });
-    filantes = filantes.filter((f) => (f.vie -= .02) > 0);
-    for (const f of filantes) {
-      f.x += f.vx; f.y += f.vy;
-      const gr = cctx.createLinearGradient(f.x, f.y, f.x - f.vx * 8, f.y - f.vy * 8);
-      gr.addColorStop(0, `rgba(255,255,255,${f.vie})`); gr.addColorStop(1, "rgba(255,255,255,0)");
-      cctx.globalAlpha = 1; cctx.strokeStyle = gr; cctx.lineWidth = 2;
-      cctx.beginPath(); cctx.moveTo(f.x, f.y); cctx.lineTo(f.x - f.vx * 8, f.y - f.vy * 8); cctx.stroke();
-    }
-    cctx.globalAlpha = 1;
-
     // Particules
     ctx.clearRect(0, 0, L, H);
     particules = particules.filter((p) => (p.vie -= p.dv) > 0 && p.y < H + 40);
@@ -144,6 +117,7 @@
     const restants = melanger(partant === TOUS ? FRERES : FRERES.filter((f) => f !== partant));
     const nbToute = Math.max(restants.length, tiragePondere(ECHANGES_TOUTE).n);
     const toutes = tirerDistincts(EN_TOUTE, nbToute);
+    const deux = tirerDans(DEUX_DERNIERS);
     const nom = tirerDans(NEANT_NOMS);
     const adjectifs = tirerDistincts(NEANT_ADJECTIFS, tiragePondere(NB_ADJECTIFS).n);
     const claquements = [];
@@ -154,7 +128,7 @@
       const comptes = restants.map((f) => ({ f, n: tiragePondere(CLAQUEMENTS).n }));
       while (comptes.some((c) => c.n > 0)) for (const c of comptes) if (c.n > 0) { claquements.push(c.f); c.n--; }
     }
-    return { partant, restants, toutes, nom, adjectifs, claquements, rafale };
+    return { partant, restants, toutes, deux, nom, adjectifs, claquements, rafale };
   }
 
   // ---------- Écrans ----------
@@ -170,7 +144,6 @@
   function lancer(partant) {
     tirage = tirerAuRevoir(partant);
     $("trou-noir").classList.remove("ouvert", "vorace");
-    aspiration = 0;
     $("cible").textContent = nomCible(partant);
     document.querySelector("#pointage .doigt").textContent = partant === TOUS ? "👉👈" : "👉";
     $("pointage").classList.toggle("tous", partant === TOUS);
@@ -189,12 +162,14 @@
       ...tirage.toutes.map((t, i) => ({ qui: qui(debut + i), txt: `En toute ${motHTML(t)}.`, rarete: t.rarete })),
       { qui: auHasard(r), txt: "Ça sera très rapide." },
       { qui: auHasard(r), txt: "Après, il n'y aura plus rien." },
+      { qui: auHasard(r), txt: `<span class="mot r-${tirage.deux.rarete}">${tirage.deux.mot}</span>…` +
+          (tirage.deux.rarete !== "commune" ? `<span class="badge r-${tirage.deux.rarete}">${RARETES[tirage.deux.rarete].label}</span>` : ""), rarete: tirage.deux.rarete },
       { qui: auHasard(r), txt: `Seulement ${neant}.${badgeNeant}`, rarete: ORDRE[rgNeant], neant: true },
       { claquements: true },
     ];
     indexEtape = 0;
     montrer("ecran-ceremonie");
-    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#ffd35a", "#ff3d9a", "#fff"], 40, 7); }, 300);
+    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#ffffff", "#f3efe6"], 25, 6); }, 300);
     suivant();
   }
 
@@ -229,7 +204,7 @@
     claquerSon();
     const b = $("btn-claquer"); b.classList.remove("boum"); void b.offsetWidth; b.classList.add("boum");
     const [x, y] = centreDe(b);
-    eclat(x, y, ["#ffd35a", "#fff", "#ff6a00", "#ff3d9a"], 28, 8);
+    eclat(x, y, ["#ffffff", "#f3efe6", "#bdb8ad"], 28, 8);
     secouer(false);
     const o = document.createElement("div");
     o.className = "onomatopee"; o.textContent = auHasard(ONOMATOPEES);
@@ -244,7 +219,6 @@
   // Tout est aspiré dans le néant, puis : au revoir.
   function aspirer() {
     $("trou-noir").classList.add("ouvert", "vorace");
-    aspiration = 1;
     const cx = innerWidth / 2, cy = innerHeight / 2;
     document.querySelectorAll("#lignes .ligne, #pointage").forEach((el, i) => {
       const [x, y] = centreDe(el);
@@ -256,13 +230,13 @@
   }
 
   function fin() {
-    aspiration = 0; redim();
     $("trou-noir").classList.remove("ouvert", "vorace");
     $("pointage").classList.remove("aspiree"); $("pointage").style.animationDelay = "";
     const col = lireCollection();
     const nouvelles = [];
     const ajoute = (cle, item) => { if (!col.has(cle)) { col.add(cle); nouvelles.push(item); } };
     tirage.toutes.forEach((t) => ajoute("toute:" + t.mot, t));
+    ajoute("deux:" + tirage.deux.mot, tirage.deux);
     ajoute("nom:" + tirage.nom.mot, tirage.nom);
     tirage.adjectifs.forEach((a) => ajoute("adj:" + a.mot, a));
     if (tirage.rafale) ajoute("special:rafale", { mot: "Rafale de 12 claquements", rarete: "legendaire" });
@@ -291,7 +265,7 @@
     return `${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` +
       t.restants.map(() => (t.partant === TOUS ? "Et je vous dis…" : "Et je te dis…")).join(" ") + "\n" +
       t.toutes.map((x) => `En toute ${x.mot}.`).join(" ") +
-      `\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\nSeulement ${neant}.\n` +
+      `\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\n${t.deux.mot}…\nSeulement ${neant}.\n` +
       "🫰".repeat(t.claquements.length) + "\n\nau revoir.";
   }
   async function partager() {
@@ -329,8 +303,8 @@
   };
   [...FRERES, TOUS].forEach((f) => {
     const b = document.createElement("button");
-    b.className = "btn frere"; b.textContent = f === TOUS ? "Tout le monde 🌌" : f;
-    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#fff", "#ffd35a", "#ff3d9a", "#00c2ff"], 40, 8); setTimeout(() => lancer(f), 250); };
+    b.className = "btn frere"; b.textContent = f === TOUS ? "Tout le monde" : f;
+    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#ffffff", "#f3efe6", "#bdb8ad"], 30, 7); setTimeout(() => lancer(f), 250); };
     $("choix-freres").appendChild(b);
   });
   $("btn-suivant").onclick = suivant;
