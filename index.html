@@ -8,11 +8,16 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="etoiles" aria-hidden="true"></div>
+  <canvas id="ciel" aria-hidden="true"></canvas>
+  <div id="nebuleuse" aria-hidden="true"></div>
+  <div id="planetes" aria-hidden="true"><span>🪐</span><span>🌕</span><span>☄️</span><span>🛸</span></div>
+  <div id="trou-noir" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
 
   <!-- Accueil -->
   <section id="ecran-accueil" class="ecran actif">
-    <h1>Au revoir</h1>
+    <h1><span class="titre">Au revoir</span></h1>
     <p class="sous-titre">La cérémonie officielle.</p>
     <p class="question">Qui s'en va&nbsp;?</p>
     <div id="choix-freres" class="choix"></div>

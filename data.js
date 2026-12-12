@@ -46,3 +46,11 @@ const CLAQUEMENTS = [
 ];
 const RAFALE_PROBA = 0.02;   // 2 % : rafale de 12 claquements en tout
 const RAFALE_TOTAL = 12;
+
+// Nombre de "En toute ..." échangés entre les frères (chacun répond à l'autre)
+const ECHANGES_TOUTE = [
+  { n: 2, poids: 35 }, { n: 3, poids: 30 }, { n: 4, poids: 20 }, { n: 5, poids: 10 }, { n: 8, poids: 5 },
+];
+
+// Onomatopées affichées à chaque claquement
+const ONOMATOPEES = ["CLAC !", "TCHAK !", "SNAP !", "PAF !", "CLIC !", "TAC !", "SHPLAK !"];
