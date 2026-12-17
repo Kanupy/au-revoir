@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111111">
+  <meta name="theme-color" content="#1b1429">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,700;1,400;1,500&family=UnifrakturMaguntia&display=swap">
   <title>Au revoir</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -14,15 +17,21 @@
 
   <!-- Accueil -->
   <section id="ecran-accueil" class="ecran actif">
-    <h1><span class="titre">Au revoir</span></h1>
-    <p class="sous-titre">La cérémonie officielle.</p>
+    <header class="frontispice">
+      <p class="sous-titre">Ordinaire de la cérémonie</p>
+      <h1>Au revoir</h1>
+      <p class="devise">à l'usage de Charles, Vincent et Jean</p>
+    </header>
+    <p class="rubrique">On désigne d'abord celui qui s'en va.</p>
     <p class="question">Qui s'en va&nbsp;?</p>
     <div id="choix-freres" class="choix"></div>
-    <button id="btn-collection" class="btn secondaire">📜 Ma collection <span id="compteur-collection"></span></button>
+    <button id="btn-collection" class="btn lien">Ma collection <span id="compteur-collection"></span></button>
   </section>
 
   <!-- Cérémonie -->
   <section id="ecran-ceremonie" class="ecran">
+    <p class="titre-partie">I. La désignation</p>
+    <p id="rubrique-pointage" class="rubrique"></p>
     <div id="pointage">
       <span class="doigt">👉</span><span id="cible" class="cible"></span>
     </div>

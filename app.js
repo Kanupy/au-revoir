@@ -147,6 +147,9 @@
     $("cible").textContent = nomCible(partant);
     document.querySelector("#pointage .doigt").textContent = partant === TOUS ? "👉👈" : "👉";
     $("pointage").classList.toggle("tous", partant === TOUS);
+    $("rubrique-pointage").textContent = partant === TOUS
+      ? "Tous se pointent du doigt, en même temps."
+      : `Les autres pointent ${partant} du doigt.`;
     $("lignes").innerHTML = "";
     $("zone-claquement").classList.add("cache");
     $("btn-suivant").classList.remove("cache");
@@ -157,10 +160,10 @@
     const badgeNeant = rgNeant > 0 ? `<span class="badge r-${ORDRE[rgNeant]}">${RARETES[ORDRE[rgNeant]].label}</span>` : "";
     const debut = Math.floor(Math.random() * r.length);
     etapes = [
-      ...r.map((f) => ({ qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
+      ...r.map((f, i) => ({ ...(i === 0 && { partie: "II. Les politesses", rubrique: "Chacun prend la parole au moins une fois, puis on se répond." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
       // Les frères se répondent, chacun son tour
       ...tirage.toutes.map((t, i) => ({ qui: qui(debut + i), txt: `En toute ${motHTML(t)}.`, rarete: t.rarete })),
-      { qui: auHasard(r), txt: "Ça sera très rapide." },
+      { partie: "III. L'annonce", rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
       { qui: auHasard(r), txt: "Après, il n'y aura plus rien." },
       { qui: auHasard(r), txt: `<span class="mot r-${tirage.deux.rarete}">${tirage.deux.mot}</span>…` +
           (tirage.deux.rarete !== "commune" ? `<span class="badge r-${tirage.deux.rarete}">${RARETES[tirage.deux.rarete].label}</span>` : ""), rarete: tirage.deux.rarete },
@@ -169,7 +172,7 @@
     ];
     indexEtape = 0;
     montrer("ecran-ceremonie");
-    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#ffffff", "#f3efe6"], 25, 6); }, 300);
+    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#efe9f7", "#d9b35b"], 25, 6); }, 300);
     suivant();
   }
 
@@ -177,17 +180,25 @@
     const e = etapes[indexEtape++];
     if (!e) return;
     if (e.claquements) { demarrerClaquements(); return; }
+    if (e.partie) ajouterRubrique(e.partie, e.rubrique);
     const div = document.createElement("div");
-    const cote = tirage.restants.indexOf(e.qui);
-    div.className = "ligne " + (tirage.restants.length === 3 ? ["gauche", "centre", "droite"][cote] : cote === 0 ? "gauche" : "droite");
-    div.innerHTML = `<span class="qui">${e.qui}</span>${e.txt}`;
+    div.className = "ligne";
+    div.innerHTML = `<span class="qui">${e.qui}</span><span class="dit">${e.txt}</span>`;
     $("lignes").appendChild(div);
     div.scrollIntoView({ behavior: "smooth", block: "end" });
     if (e.neant) $("trou-noir").classList.add("ouvert");
     if (e.rarete && e.rarete !== "commune") setTimeout(() => effetRarete(div, e.rarete), 350);
   }
 
+  function ajouterRubrique(partie, rubrique) {
+    const d = document.createElement("div");
+    d.className = "entete-partie";
+    d.innerHTML = `<p class="titre-partie">${partie}</p>` + (rubrique ? `<p class="rubrique">${rubrique}</p>` : "");
+    $("lignes").appendChild(d);
+  }
+
   function demarrerClaquements() {
+    ajouterRubrique("IV. Les claquements", "Chacun claque des doigts, à son tour.");
     indexClaquement = 0;
     $("btn-suivant").classList.add("cache");
     $("zone-claquement").classList.remove("cache");
@@ -204,7 +215,7 @@
     claquerSon();
     const b = $("btn-claquer"); b.classList.remove("boum"); void b.offsetWidth; b.classList.add("boum");
     const [x, y] = centreDe(b);
-    eclat(x, y, ["#ffffff", "#f3efe6", "#bdb8ad"], 28, 8);
+    eclat(x, y, ["#efe9f7", "#d9b35b", "#a99cc4"], 28, 8);
     secouer(false);
     const o = document.createElement("div");
     o.className = "onomatopee"; o.textContent = auHasard(ONOMATOPEES);
@@ -220,7 +231,7 @@
   function aspirer() {
     $("trou-noir").classList.add("ouvert", "vorace");
     const cx = innerWidth / 2, cy = innerHeight / 2;
-    document.querySelectorAll("#lignes .ligne, #pointage").forEach((el, i) => {
+    document.querySelectorAll("#lignes > *, #pointage, #ecran-ceremonie > .titre-partie, #rubrique-pointage").forEach((el, i) => {
       const [x, y] = centreDe(el);
       el.style.setProperty("--dx", cx - x + "px"); el.style.setProperty("--dy", cy - y + "px");
       el.style.animationDelay = i * 60 + "ms";
@@ -231,7 +242,7 @@
 
   function fin() {
     $("trou-noir").classList.remove("ouvert", "vorace");
-    $("pointage").classList.remove("aspiree"); $("pointage").style.animationDelay = "";
+    document.querySelectorAll("#pointage, #ecran-ceremonie > .titre-partie, #rubrique-pointage").forEach((el) => { el.classList.remove("aspiree"); el.style.animationDelay = ""; });
     const col = lireCollection();
     const nouvelles = [];
     const ajoute = (cle, item) => { if (!col.has(cle)) { col.add(cle); nouvelles.push(item); } };
@@ -304,7 +315,7 @@
   [...FRERES, TOUS].forEach((f) => {
     const b = document.createElement("button");
     b.className = "btn frere"; b.textContent = f === TOUS ? "Tout le monde" : f;
-    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#ffffff", "#f3efe6", "#bdb8ad"], 30, 7); setTimeout(() => lancer(f), 250); };
+    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#efe9f7", "#d9b35b", "#a99cc4"], 30, 7); setTimeout(() => lancer(f), 250); };
     $("choix-freres").appendChild(b);
   });
   $("btn-suivant").onclick = suivant;
