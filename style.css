@@ -10,8 +10,8 @@ html, body { margin: 0; height: 100%; }
   --f0: #ff3d7f;
   --f1: #4a5cff;
   --f2: #ff8a1f;
-  --titre: "Playfair Display", Didot, Georgia, serif;
-  --texte: "Instrument Sans", system-ui, sans-serif;
+  --titre: "Jost", "Futura", system-ui, sans-serif;
+  --texte: "Jost", "Futura", system-ui, sans-serif;
 }
 body {
   background: var(--brume);
@@ -61,7 +61,7 @@ body {
 
 /* Accueil : le « o » de revoir est le néant. C'est le seul geste fort du site. */
 .frontispice { margin: 1rem 0 3rem; }
-h1 { font-family: var(--titre); font-weight: 800; font-size: clamp(4.5rem, 27vw, 10rem); white-space: nowrap; line-height: .85;
+h1 { font-family: var(--titre); font-weight: 600; font-size: clamp(4.5rem, 27vw, 10rem); white-space: nowrap; line-height: .85;
   letter-spacing: -.03em; margin: 0 0 1.25rem; margin-left: -.06em; }
 .o-neant { display: inline-block; color: transparent; position: relative; }
 .o-neant::after { content: ""; position: absolute; left: 50%; top: 58%; width: .62em; height: .62em; translate: -50% -50%;
@@ -69,7 +69,7 @@ h1 { font-family: var(--titre); font-weight: 800; font-size: clamp(4.5rem, 27vw,
   box-shadow: 0 0 0 .025em var(--brume), 0 0 0 .05em var(--magenta), 0 0 .25em .04em #ff3d7f66;
   animation: respire 4s ease-in-out infinite; }
 @keyframes respire { 50% { box-shadow: 0 0 0 .025em var(--brume), 0 0 0 .05em var(--magenta), 0 0 .4em .08em #4a5cff55; } }
-h2 { font-family: var(--titre); font-weight: 800; font-size: 3rem; line-height: 1; letter-spacing: -.02em; margin: 1rem 0 .5rem; }
+h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 1; letter-spacing: -.02em; margin: 1rem 0 .5rem; }
 .devise { color: var(--gris); margin: 0; max-width: 22rem; }
 
 .rubrique { color: var(--gris); margin: 0; font-size: .95rem; }
@@ -89,7 +89,7 @@ h2 { font-family: var(--titre); font-weight: 800; font-size: 3rem; line-height: 
 
 /* Les frères : grandes lignes, chacun sa couleur */
 .btn.frere { width: 100%; margin: 0; padding: .7rem 0; background: none; color: var(--encre); border-radius: 0; text-align: left;
-  border-bottom: 1px solid var(--filet); font-family: var(--titre); font-weight: 800; font-size: 2.6rem; letter-spacing: -.015em; line-height: 1.1;
+  border-bottom: 1px solid var(--filet); font-family: var(--titre); font-weight: 600; font-size: 2.6rem; letter-spacing: -.015em; line-height: 1.1;
   display: flex; align-items: center; justify-content: space-between; opacity: 0; animation: apparait .4s forwards;
   transition: color .15s, padding .2s; }
 .btn.frere::after { content: "👉"; font-size: 1.6rem; opacity: 0; translate: -.75rem 0; transition: opacity .2s, translate .2s; transform: scaleX(-1); }
@@ -107,7 +107,7 @@ h2 { font-family: var(--titre); font-weight: 800; font-size: 3rem; line-height: 
   padding: .05rem .55rem; font-size: .8rem; }
 .entete-partie { margin: 1.75rem 0 .5rem; padding-top: 1rem; border-top: 2px solid var(--encre); animation: entree .4s both; }
 #ecran-ceremonie > .titre-partie { padding-top: .25rem; }
-#pointage { font-family: var(--titre); font-weight: 800; letter-spacing: -.02em; font-size: 3rem; margin: .5rem 0 .5rem;
+#pointage { font-family: var(--titre); font-weight: 600; letter-spacing: -.02em; font-size: 3rem; margin: .5rem 0 .5rem;
   display: flex; align-items: center; gap: .75rem; line-height: 1; }
 #pointage.tous { font-size: 1.9rem; }
 .doigt { display: inline-block; white-space: nowrap; flex-shrink: 0; letter-spacing: 0; animation: pointe .8s infinite ease-in-out; }
@@ -146,7 +146,7 @@ h2 { font-family: var(--titre); font-weight: 800; font-size: 3rem; line-height: 
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--brume), 0 0 0 7px var(--magenta), 0 0 50px 14px #4a5cff44; } }
 .btn.claquer.boum { animation: boum .25s; }
 @keyframes boum { 40% { transform: scale(.85) rotate(-8deg); } 70% { transform: scale(1.12) rotate(4deg); } }
-.onomatopee { position: fixed; z-index: 25; pointer-events: none; font-family: var(--titre); font-weight: 800; font-style: italic;
+.onomatopee { position: fixed; z-index: 25; pointer-events: none; font-family: var(--titre); font-weight: 600; font-style: italic;
   font-size: 2.8rem; color: var(--encre); text-shadow: 3px 3px 0 var(--magenta); animation: onoma .9s ease-out forwards; }
 @keyframes onoma { 0% { transform: scale(.2) rotate(var(--r)); opacity: 1; } 30% { transform: scale(1.2) rotate(var(--r)); } 100% { transform: translateY(-80px) scale(1) rotate(var(--r)); opacity: 0; } }
 #btn-suivant { align-self: stretch; }
