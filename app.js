@@ -3,7 +3,7 @@
   const ORDRE = ["commune", "rare", "epique", "legendaire"];
   const CLE = "aurevoir-collection-v1";
   const TOUS = "TOUS";
-  const COULEURS = { commune: ["#ffffff", "#d9d4ff"], rare: ["#6fd0ff", "#00c2ff", "#ffffff"],
+  const COULEURS = { commune: ["#15131f", "#8b87a0"], rare: ["#6fd0ff", "#00c2ff", "#ffffff"],
     epique: ["#d6a8ff", "#9d4dff", "#ff3d9a", "#ffffff"], legendaire: ["#ffd35a", "#ffb300", "#ff6a00", "#ff3d9a", "#ffffff"] };
   const nomCible = (p) => (p === TOUS ? FRERES.slice(0, -1).join(", ") + " et " + FRERES[FRERES.length - 1] : p);
 
@@ -107,7 +107,7 @@
     const [x, y] = centreDe(el);
     if (rarete === "rare") eclat(x, y, COULEURS.rare, 35, 6);
     if (rarete === "epique") { eclat(x, y, COULEURS.epique, 70, 9); secouer(false); }
-    if (rarete === "legendaire") { flash("#ffd35a"); eclat(x, y, COULEURS.legendaire, 120, 13); confettis(160); secouer(true); toast("✨ LÉGENDAIRE ✨"); }
+    if (rarete === "legendaire") { flash("#ffd35a"); eclat(x, y, COULEURS.legendaire, 120, 13); confettis(160); secouer(true); toast("✨ Légendaire ✨"); }
   }
 
   // ---------- Tirage d'un au revoir ----------
@@ -160,10 +160,10 @@
     const badgeNeant = rgNeant > 0 ? `<span class="badge r-${ORDRE[rgNeant]}">${RARETES[ORDRE[rgNeant]].label}</span>` : "";
     const debut = Math.floor(Math.random() * r.length);
     etapes = [
-      ...r.map((f, i) => ({ ...(i === 0 && { partie: "II. Les politesses", rubrique: "Chacun prend la parole au moins une fois, puis on se répond." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
+      ...r.map((f, i) => ({ ...(i === 0 && { partie: `<span class="num">2/4</span>Les politesses`, rubrique: "Chacun prend la parole au moins une fois, puis on se répond." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
       // Les frères se répondent, chacun son tour
       ...tirage.toutes.map((t, i) => ({ qui: qui(debut + i), txt: `En toute ${motHTML(t)}.`, rarete: t.rarete })),
-      { partie: "III. L'annonce", rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
+      { partie: `<span class="num">3/4</span>L'annonce`, rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
       { qui: auHasard(r), txt: "Après, il n'y aura plus rien." },
       { qui: auHasard(r), txt: `<span class="mot r-${tirage.deux.rarete}">${tirage.deux.mot}</span>…` +
           (tirage.deux.rarete !== "commune" ? `<span class="badge r-${tirage.deux.rarete}">${RARETES[tirage.deux.rarete].label}</span>` : ""), rarete: tirage.deux.rarete },
@@ -172,7 +172,7 @@
     ];
     indexEtape = 0;
     montrer("ecran-ceremonie");
-    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#efe9f7", "#d9b35b"], 25, 6); }, 300);
+    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#15131f", "#ff3d7f"], 25, 6); }, 300);
     suivant();
   }
 
@@ -183,6 +183,7 @@
     if (e.partie) ajouterRubrique(e.partie, e.rubrique);
     const div = document.createElement("div");
     div.className = "ligne";
+    div.dataset.frere = FRERES.indexOf(e.qui);
     div.innerHTML = `<span class="qui">${e.qui}</span><span class="dit">${e.txt}</span>`;
     $("lignes").appendChild(div);
     div.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -198,24 +199,25 @@
   }
 
   function demarrerClaquements() {
-    ajouterRubrique("IV. Les claquements", "Chacun claque des doigts, à son tour.");
+    ajouterRubrique(`<span class="num">4/4</span>Les claquements`, "Chacun claque des doigts, à son tour.");
     indexClaquement = 0;
     $("btn-suivant").classList.add("cache");
     $("zone-claquement").classList.remove("cache");
-    if (tirage.rafale) { toast("✨ RAFALE LÉGENDAIRE ✨"); flash("#ffd35a"); confettis(120); secouer(true); }
+    if (tirage.rafale) { toast("✨ Rafale légendaire ✨"); flash("#ffd35a"); confettis(120); secouer(true); }
     majClaquement();
     $("zone-claquement").scrollIntoView({ behavior: "smooth", block: "end" });
   }
   function majClaquement() {
     const reste = tirage.claquements.length - indexClaquement;
-    $("tour-claquement").textContent = `Au tour de ${tirage.claquements[indexClaquement]}`;
+    const qui = tirage.claquements[indexClaquement];
+    $("tour-claquement").innerHTML = `Au tour de <span class="nom" data-frere="${FRERES.indexOf(qui)}">${qui}</span>`;
     $("reste-claquement").textContent = reste > 1 ? `encore ${reste} claquements` : "dernier claquement";
   }
   function claquer() {
     claquerSon();
     const b = $("btn-claquer"); b.classList.remove("boum"); void b.offsetWidth; b.classList.add("boum");
     const [x, y] = centreDe(b);
-    eclat(x, y, ["#efe9f7", "#d9b35b", "#a99cc4"], 28, 8);
+    eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 28, 8);
     secouer(false);
     const o = document.createElement("div");
     o.className = "onomatopee"; o.textContent = auHasard(ONOMATOPEES);
@@ -315,7 +317,7 @@
   [...FRERES, TOUS].forEach((f) => {
     const b = document.createElement("button");
     b.className = "btn frere"; b.textContent = f === TOUS ? "Tout le monde" : f;
-    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#efe9f7", "#d9b35b", "#a99cc4"], 30, 7); setTimeout(() => lancer(f), 250); };
+    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 30, 7); setTimeout(() => lancer(f), 250); };
     $("choix-freres").appendChild(b);
   });
   $("btn-suivant").onclick = suivant;

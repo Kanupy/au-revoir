@@ -1,41 +1,46 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 :root {
-  --nuit: #1b1429;      /* violet liturgique, très sombre */
-  --nuit-2: #2a1f3f;
-  --velin: #efe9f7;     /* texte */
-  --cendre: #a99cc4;    /* texte secondaire */
-  --or: #d9b35b;        /* rubriques, dorure */
-  --filet: #efe9f226;
-  --gothique: "UnifrakturMaguntia", "Old English Text MT", serif;
-  --texte: "EB Garamond", Garamond, Georgia, serif;
+  --brume: #e7e5ef;     /* fond : gris lavande froid */
+  --encre: #15131f;     /* texte, et le néant */
+  --gris: #6d6880;      /* texte secondaire */
+  --filet: #15131f1f;
+  --magenta: #ff3d7f;   /* le bord du trou noir */
+  /* Une couleur par frère : Charles, Vincent, Jean */
+  --f0: #ff3d7f;
+  --f1: #4a5cff;
+  --f2: #ff8a1f;
+  --titre: "Syne", "Arial Black", system-ui, sans-serif;
+  --texte: "Instrument Sans", system-ui, sans-serif;
 }
 body {
-  background:
-    radial-gradient(ellipse 120% 70% at 50% 0%, var(--nuit-2) 0%, var(--nuit) 60%) fixed var(--nuit);
-  color: var(--velin);
+  background: var(--brume);
+  color: var(--encre);
   font-family: var(--texte);
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font-size: 1.0625rem;
+  line-height: 1.45;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
-  font-variant-numeric: oldstyle-nums;
 }
-:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--f1); outline-offset: 3px; }
+
+[data-frere="0"] { --f: var(--f0); }
+[data-frere="1"] { --f: var(--f1); }
+[data-frere="2"] { --f: var(--f2); }
+
 /* ---------- Décor ---------- */
-#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#fx { z-index: 20; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+/* Le trou noir : un disque d'encre bordé de magenta, qui finit par tout avaler */
 #trou-noir { position: fixed; z-index: 1; pointer-events: none; left: 50%; top: 50%;
   width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; border-radius: 50%;
   background:
-    radial-gradient(circle, #000 0 7%, #ffd35a 7.6%, #ff3d9a 8.4%, transparent 10%),
-    radial-gradient(circle, transparent 9%, #7b2ff766 12%, transparent 30%),
-    conic-gradient(from 0deg, #ff3d9a00, #ff3d9aaa, #7b2ff700, #00c2ffaa, #ffb30000, #ff3d9aaa, #ff3d9a00);
-  -webkit-mask: radial-gradient(circle, #000 25%, transparent 45%); mask: radial-gradient(circle, #000 25%, transparent 45%);
-  transform: scale(0) rotate(0); opacity: 0; transition: transform 2.5s cubic-bezier(.2,.8,.2,1), opacity 1.5s;
+    radial-gradient(circle, var(--encre) 0 8%, var(--magenta) 8.3%, #ff8a1f 8.9%, #4a5cff55 10.5%, transparent 16%),
+    conic-gradient(from 0deg, #ff3d7f00, #ff3d7f55, #4a5cff00, #4a5cff55, #ff8a1f00, #ff3d7f55, #ff3d7f00);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 30%); mask: radial-gradient(circle, #000 12%, transparent 30%);
+  transform: scale(0); opacity: 0; transition: transform 2.5s cubic-bezier(.2,.8,.2,1), opacity 1.5s;
   animation: tourne 6s linear infinite; }
 #trou-noir.ouvert { transform: scale(1); opacity: 1; }
-#trou-noir.ouvert.vorace { transform: scale(2.5); transition-duration: 1.8s; }
+#trou-noir.ouvert.vorace { transform: scale(6); transition-duration: 1.8s; }
 @keyframes tourne { to { rotate: 360deg; } }
 
 #flash { position: fixed; inset: 0; z-index: 30; pointer-events: none; background: #fff; opacity: 0; }
@@ -49,126 +54,137 @@ body {
 
 /* ---------- Écrans ---------- */
 .ecran { display: none; position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh;
-  padding: 2.5rem 1.5rem calc(2.5rem + env(safe-area-inset-bottom)); max-width: 34rem; margin: 0 auto;
-  flex-direction: column; align-items: center; text-align: center; }
-.ecran.actif { display: flex; animation: entree .6s ease-out; }
+  padding: 2rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto;
+  flex-direction: column; align-items: stretch; text-align: left; }
+.ecran.actif { display: flex; animation: entree .5s ease-out; }
 @keyframes entree { from { opacity: 0; } }
 
-/* Frontispice : le titre gothique est le seul élément « fort » du site */
-.frontispice { margin: 1.5rem 0 2.75rem; width: 100%; }
-.frontispice::before, .frontispice::after { content: "✠"; display: block; color: var(--or); font-size: 1rem; line-height: 1;
-  background: linear-gradient(to right, var(--or) calc(50% - 1.1rem), transparent 0 calc(50% + 1.1rem), var(--or) 0)
-    center / 100% 1px no-repeat; }
-.frontispice::before { margin-bottom: 2rem; }
-.frontispice::after { margin-top: 1.75rem; }
-h1 { font-family: var(--gothique); font-weight: normal; font-size: clamp(4rem, 21vw, 6.5rem); line-height: .95;
-  margin: .4rem 0 .5rem; color: var(--velin); letter-spacing: -.01em; }
-h2 { font-family: var(--gothique); font-weight: normal; font-size: 3rem; line-height: 1; margin: 1rem 0 .5rem; }
-.sous-titre { font-variant: small-caps; letter-spacing: .08em; color: var(--or); margin: 0; font-size: 1.05rem; }
-.devise { font-style: italic; color: var(--cendre); margin: 0; }
+/* Accueil : le « o » de revoir est le néant. C'est le seul geste fort du site. */
+.frontispice { margin: 1rem 0 3rem; }
+h1 { font-family: var(--titre); font-weight: 800; font-size: clamp(3.5rem, 21vw, 8.5rem); white-space: nowrap; line-height: .82;
+  letter-spacing: -.055em; margin: 0 0 1.25rem; margin-left: -.06em; }
+.o-neant { display: inline-block; color: transparent; position: relative; }
+.o-neant::after { content: ""; position: absolute; left: 50%; top: 58%; width: .62em; height: .62em; translate: -50% -50%;
+  border-radius: 50%; background: var(--encre);
+  box-shadow: 0 0 0 .025em var(--brume), 0 0 0 .05em var(--magenta), 0 0 .25em .04em #ff3d7f66;
+  animation: respire 4s ease-in-out infinite; }
+@keyframes respire { 50% { box-shadow: 0 0 0 .025em var(--brume), 0 0 0 .05em var(--magenta), 0 0 .4em .08em #4a5cff55; } }
+h2 { font-family: var(--titre); font-weight: 800; font-size: 2.75rem; line-height: 1; letter-spacing: -.04em; margin: 1rem 0 .5rem; }
+.devise { color: var(--gris); margin: 0; max-width: 22rem; }
 
-/* Rubriques : consignes en italique doré, comme dans un missel */
-.rubrique { font-style: italic; color: var(--or); margin: 0 0 .25rem; font-size: 1rem; }
-.question { font-size: 1.6rem; margin: 0 0 1.25rem; }
-.petit { font-size: .95rem; color: var(--cendre); }
+.rubrique { color: var(--gris); margin: 0; font-size: .95rem; }
+.question { font-family: var(--titre); font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; margin: .15rem 0 1rem; }
+.petit { font-size: .9rem; color: var(--gris); }
 
-.choix { display: flex; flex-direction: column; width: 100%; margin-bottom: 2.5rem; border-top: 1px solid var(--filet); }
-.btn { font: inherit; font-size: 1.15rem; padding: .8rem 1.75rem; border-radius: 4px; border: none; cursor: pointer;
-  margin: .4rem 0; color: var(--nuit); position: relative; background: var(--velin); transition: transform .15s, background .15s; }
-.btn:hover { background: #fff; }
+.choix { display: flex; flex-direction: column; width: 100%; margin-bottom: 2.5rem; border-top: 2px solid var(--encre); }
+.btn { font: inherit; font-weight: 600; font-size: 1.05rem; padding: .9rem 1.75rem; border-radius: 999px; border: none; cursor: pointer;
+  margin: .35rem 0; color: var(--brume); position: relative; background: var(--encre); transition: transform .15s, background .15s; }
+.btn:hover { background: #2b2840; }
 .btn:active { transform: scale(.97); }
-.btn.secondaire { background: transparent; color: var(--velin); box-shadow: inset 0 0 0 1px var(--cendre); }
-.btn.secondaire:hover { box-shadow: inset 0 0 0 1px var(--velin); }
-.btn.lien { background: none; color: var(--cendre); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-.btn.lien:hover { color: var(--velin); }
-/* Les frères : une liste de noms, pas des boutons-pilules */
-.btn.frere { width: 100%; margin: 0; padding: .9rem .5rem; background: none; color: var(--velin); border-radius: 0;
-  border-bottom: 1px solid var(--filet); font-size: 2rem; font-style: italic; line-height: 1.2; display: flex;
-  align-items: center; justify-content: center; opacity: 0; animation: apparait .5s forwards; }
-.btn.frere::before { content: "👉"; font-style: normal; font-size: 1.4rem; position: absolute; left: 1rem; opacity: 0; translate: -.6rem 0; transition: opacity .2s, translate .2s; }
-.btn.frere:hover::before, .btn.frere:focus-visible::before { opacity: 1; translate: 0 0; }
-.btn.frere:hover { background: #ffffff08; }
-.btn.frere:nth-child(1) { animation-delay: .15s; }
-.btn.frere:nth-child(2) { animation-delay: .25s; }
-.btn.frere:nth-child(3) { animation-delay: .35s; }
-.btn.frere:nth-child(4) { animation-delay: .45s; font-size: 1.35rem; color: var(--cendre); }
+.btn.secondaire { background: transparent; color: var(--encre); box-shadow: inset 0 0 0 2px var(--encre); }
+.btn.secondaire:hover { background: #15131f0d; }
+.btn.lien { background: none; color: var(--gris); font-weight: 500; padding-left: 0; padding-right: 0;
+  text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; align-self: flex-start; }
+.btn.lien:hover { color: var(--encre); }
+
+/* Les frères : grandes lignes, chacun sa couleur */
+.btn.frere { width: 100%; margin: 0; padding: .7rem 0; background: none; color: var(--encre); border-radius: 0; text-align: left;
+  border-bottom: 1px solid var(--filet); font-family: var(--titre); font-weight: 800; font-size: 2.6rem; letter-spacing: -.04em; line-height: 1.1;
+  display: flex; align-items: center; justify-content: space-between; opacity: 0; animation: apparait .4s forwards;
+  transition: color .15s, padding .2s; }
+.btn.frere::after { content: "👉"; font-size: 1.6rem; opacity: 0; translate: -.75rem 0; transition: opacity .2s, translate .2s; transform: scaleX(-1); }
+.btn.frere:hover, .btn.frere:focus-visible { color: var(--f, var(--encre)); padding-left: .4rem; background: none; }
+.btn.frere:hover::after, .btn.frere:focus-visible::after { opacity: 1; translate: 0 0; }
+.btn.frere:nth-child(1) { --f: var(--f0); animation-delay: .1s; }
+.btn.frere:nth-child(2) { --f: var(--f1); animation-delay: .18s; }
+.btn.frere:nth-child(3) { --f: var(--f2); animation-delay: .26s; }
+.btn.frere:nth-child(4) { animation-delay: .34s; font-size: 1.5rem; color: var(--gris); padding: 1rem 0; }
 @keyframes apparait { to { opacity: 1; } }
 
-/* ---------- Cérémonie : un ordre de service ---------- */
-#ecran-ceremonie { text-align: left; align-items: stretch; }
-.titre-partie { font-variant: small-caps; letter-spacing: .06em; font-size: 1.15rem; color: var(--velin); margin: 0;
-  display: flex; align-items: center; gap: .75rem; }
-.titre-partie::after { content: ""; flex: 1; height: 1px; background: var(--filet); }
-.entete-partie { margin: 1.25rem 0 .25rem; animation: entree .5s both; }
-#pointage { font-size: 2.6rem; margin: .5rem 0 1rem; display: flex; align-items: center; gap: .75rem; line-height: 1.1; }
-#pointage.tous { font-size: 1.6rem; }
-.doigt { display: inline-block; white-space: nowrap; flex-shrink: 0; animation: pointe .8s infinite ease-in-out; }
+/* ---------- Cérémonie ---------- */
+.titre-partie { font-weight: 600; font-size: .95rem; margin: 0; display: flex; align-items: baseline; gap: .6rem; }
+.titre-partie .num { font-variant-numeric: tabular-nums; color: var(--brume); background: var(--encre); border-radius: 999px;
+  padding: .05rem .55rem; font-size: .8rem; }
+.entete-partie { margin: 1.75rem 0 .5rem; padding-top: 1rem; border-top: 2px solid var(--encre); animation: entree .4s both; }
+#ecran-ceremonie > .titre-partie { padding-top: .25rem; }
+#pointage { font-family: var(--titre); font-weight: 800; letter-spacing: -.04em; font-size: 3rem; margin: .5rem 0 .5rem;
+  display: flex; align-items: center; gap: .75rem; line-height: 1; }
+#pointage.tous { font-size: 1.9rem; }
+.doigt { display: inline-block; white-space: nowrap; flex-shrink: 0; letter-spacing: 0; animation: pointe .8s infinite ease-in-out; }
 @keyframes pointe { 50% { transform: translateX(10px); } }
-.cible { font-style: italic; }
 
-#lignes { width: 100%; flex: 1; display: flex; flex-direction: column; gap: .2rem; margin-bottom: 1.5rem; }
-.ligne { font-size: 1.4rem; line-height: 1.4; display: grid; grid-template-columns: 5.5rem 1fr; column-gap: .75rem;
-  align-items: baseline; padding: .15rem 0; animation: dit .5s ease-out both; }
-.ligne .qui { font-variant: small-caps; letter-spacing: .04em; font-size: 1rem; color: var(--or); text-align: right; }
-.ligne .qui::before { content: "℣. "; color: var(--cendre); }
-@keyframes dit { from { opacity: 0; transform: translateY(6px); } }
+#lignes { width: 100%; flex: 1; display: flex; flex-direction: column; gap: .55rem; margin-bottom: 1.5rem; }
+.ligne { font-size: 1.5rem; font-weight: 500; letter-spacing: -.015em; line-height: 1.25; display: flex; flex-direction: column;
+  padding-left: .85rem; border-left: 3px solid var(--f, var(--encre)); animation: dit .35s ease-out both; }
+.ligne .dit, #pointage .cible { text-shadow: 0 0 .35em var(--brume), 0 0 .1em var(--brume); }
+.ligne .qui { font-size: .8rem; font-weight: 600; letter-spacing: 0; color: var(--f, var(--gris)); margin-bottom: .1rem; }
+@keyframes dit { from { opacity: 0; transform: translateX(-8px); } }
 .aspiree { animation: aspire 1.4s cubic-bezier(.6,0,.9,.4) forwards; }
 @keyframes aspire { to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0) rotate(540deg); filter: blur(4px); } }
 
-.mot { font-weight: 500; display: inline-block; font-style: italic; }
-.r-commune { color: var(--velin); }
-.r-rare { color: #7fd3ff; text-shadow: 0 0 10px #00c2ff88; }
-.r-epique { color: #dcb5ff; text-shadow: 0 0 12px #9d4dff; animation: vibre .3s infinite; }
-.r-legendaire { color: #ffd35a; text-shadow: 0 0 14px #ffb300, 0 0 30px #ff6a00; animation: brille 1.2s infinite, flotte .9s infinite alternate; }
+.mot { font-weight: 600; font-style: italic; display: inline-block; }
+.r-commune { color: var(--encre); }
+.r-rare { color: #1f6bff; }
+.r-epique { color: #8a2be2; text-shadow: 0 0 10px #8a2be255; animation: vibre .3s infinite; }
+.r-legendaire { color: #e85d00; text-shadow: 0 0 12px #ffb30099, 0 0 26px #ff3d7f55; animation: brille 1.2s infinite, flotte .9s infinite alternate; }
 @keyframes vibre { 25% { transform: translate(.5px, -.5px); } 75% { transform: translate(-.5px, .5px); } }
-@keyframes brille { 50% { text-shadow: 0 0 26px #ffd35a, 0 0 50px #ff3d9a; } }
+@keyframes brille { 50% { text-shadow: 0 0 20px #ffb300, 0 0 40px #ff3d7f88; } }
 @keyframes flotte { to { transform: translateY(-3px) scale(1.06); } }
-.badge { display: inline-block; font-style: italic; font-size: .8rem; font-variant: small-caps; letter-spacing: .04em;
-  border: 1px solid currentColor; border-radius: 2px; padding: 0 .45em; margin-left: .5em;
-  vertical-align: .2em; font-weight: normal; animation: none; text-shadow: none; }
+.badge { display: inline-block; font-size: .7rem; font-style: normal; font-weight: 600; letter-spacing: .01em; color: var(--brume);
+  background: currentColor; border-radius: 999px; padding: .1em .6em; margin-left: .5em; vertical-align: .3em; animation: none; text-shadow: none; }
+.badge.r-rare { background: #1f6bff; color: #fff; }
+.badge.r-epique { background: #8a2be2; color: #fff; }
+.badge.r-legendaire { background: linear-gradient(90deg, #ff8a1f, #ff3d7f); color: #fff; }
 
 #zone-claquement { display: flex; flex-direction: column; align-items: center; position: relative; text-align: center; margin-top: .5rem; }
-#tour-claquement { font-size: 1.5rem; font-style: italic; margin: .5rem 0 1rem; }
-/* Le bouton de claquement : un sceau doré */
-.btn.claquer { font-size: 4rem; width: 10rem; height: 10rem; padding: 0; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f3d58c, var(--or) 55%, #a9843a);
-  box-shadow: 0 0 0 4px var(--nuit), 0 0 0 5px var(--or), 0 0 0 12px #d9b35b14; animation: pulse 1.6s infinite; }
-.btn.claquer:hover { background: radial-gradient(circle at 35% 30%, #f7e0a5, var(--or) 55%, #a9843a); }
-@keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--nuit), 0 0 0 5px var(--or), 0 0 0 22px #d9b35b05; } }
+#tour-claquement { font-family: var(--titre); font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; margin: .25rem 0 1.25rem; }
+#tour-claquement .nom { color: var(--f); }
+/* Le bouton de claquement : un petit néant */
+.btn.claquer { font-size: 4rem; width: 10rem; height: 10rem; padding: 0; border-radius: 50%; background: var(--encre);
+  box-shadow: 0 0 0 4px var(--brume), 0 0 0 7px var(--magenta), 0 0 30px 6px #ff3d7f55; animation: pulse 1.6s infinite; }
+.btn.claquer:hover { background: #2b2840; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--brume), 0 0 0 7px var(--magenta), 0 0 50px 14px #4a5cff44; } }
 .btn.claquer.boum { animation: boum .25s; }
 @keyframes boum { 40% { transform: scale(.85) rotate(-8deg); } 70% { transform: scale(1.12) rotate(4deg); } }
-.onomatopee { position: fixed; z-index: 25; pointer-events: none; font-family: var(--gothique);
-  font-size: 3rem; color: var(--or); text-shadow: 2px 2px 0 var(--nuit), 0 0 12px #0008;
-  animation: onoma .9s ease-out forwards; }
+.onomatopee { position: fixed; z-index: 25; pointer-events: none; font-family: var(--titre); font-weight: 800; letter-spacing: -.04em;
+  font-size: 2.8rem; color: var(--encre); text-shadow: 3px 3px 0 var(--magenta); animation: onoma .9s ease-out forwards; }
 @keyframes onoma { 0% { transform: scale(.2) rotate(var(--r)); opacity: 1; } 30% { transform: scale(1.2) rotate(var(--r)); } 100% { transform: translateY(-80px) scale(1) rotate(var(--r)); opacity: 0; } }
-#btn-suivant { align-self: center; min-width: 12rem; }
+#btn-suivant { align-self: stretch; }
 
-/* ---------- Fin ---------- */
-#ecran-fin { background: #000; justify-content: center; max-width: none; z-index: 10; }
-#au-revoir { font-size: 1.1rem; color: #8a8494; letter-spacing: .1em; opacity: 0; transition: opacity 2.5s; margin: 0 0 3rem; }
+/* ---------- Fin : le néant a tout avalé ---------- */
+#ecran-fin { background: #000; color: #e7e5ef; justify-content: center; align-items: center; text-align: center; max-width: none; z-index: 10; }
+#au-revoir { font-size: 1rem; color: #85818f; letter-spacing: .08em; opacity: 0; transition: opacity 2.5s; margin: 0 0 3rem; }
 #au-revoir.visible { opacity: 1; }
-#apres { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 520px; }
+#apres { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 24rem; }
 #decouvertes { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.decouvertes-titre { width: 100%; margin: 0 0 .4rem; font-style: italic; color: var(--or); }
-#ecran-fin .btn:not(.lien) { min-width: 14rem; }
+.decouvertes-titre { width: 100%; margin: 0 0 .4rem; font-weight: 600; }
+#ecran-fin .btn { align-self: stretch; }
+#ecran-fin .btn:not(.secondaire):not(.lien) { background: #e7e5ef; color: #000; }
+#ecran-fin .btn.secondaire { color: #e7e5ef; box-shadow: inset 0 0 0 2px #e7e5ef66; }
+#ecran-fin .btn.lien { align-self: center; color: #85818f; }
+#ecran-fin .carte { background: #ffffff10; }
+#ecran-fin .carte.r-commune { color: #e7e5ef; }
+#ecran-fin .carte.r-rare { color: #7fb0ff; }
+#ecran-fin .carte.r-epique { color: #c08bff; }
 
 /* ---------- Collection ---------- */
-#grille-collection { width: 100%; text-align: left; margin: 1rem 0; }
-.categorie h3 { font-weight: normal; font-variant: small-caps; letter-spacing: .05em; color: var(--or); border-bottom: 1px solid var(--filet); padding-bottom: .3rem; margin: 1.5rem 0 .75rem; }
+#grille-collection { width: 100%; margin: 1rem 0; }
+.categorie h3 { font-family: var(--titre); font-weight: 700; letter-spacing: -.02em; font-size: 1.3rem;
+  border-top: 2px solid var(--encre); padding-top: .6rem; margin: 1.75rem 0 .75rem; }
 .cartes { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
-.carte { font-size: 1rem; font-style: italic; padding: .25rem .7rem; border-radius: 2px; border: 1px solid currentColor; background: #ffffff08; }
-.carte.r-legendaire { background: #ffd35a18; }
+.carte { font-size: .95rem; font-weight: 500; padding: .3rem .8rem; border-radius: 999px; border: 1.5px solid currentColor; background: #fff8; }
+.carte.r-legendaire { background: #ffb30022; }
 .carte.retournee { animation: retourne .7s both; }
 @keyframes retourne { from { transform: rotateY(90deg) scale(.6); opacity: 0; } }
-.carte.inconnue { color: #efe9f740; font-style: normal; border-style: dashed; }
-.barre { width: 100%; height: 3px; border-radius: 0; background: var(--filet); overflow: hidden; margin: .3rem 0 .5rem; }
-.barre div { height: 100%; background: var(--or); transition: width 1s; }
+.carte.inconnue { color: #15131f40; border-style: dashed; background: none; }
+.barre { width: 100%; height: 6px; border-radius: 99px; background: var(--filet); overflow: hidden; margin: .4rem 0 .5rem; }
+.barre div { height: 100%; background: linear-gradient(90deg, var(--f1), var(--f0), var(--f2)); border-radius: 99px; transition: width 1s; }
+#btn-retour-collection { align-self: stretch; }
 
 .cache { display: none !important; }
 #toast { position: fixed; top: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 40;
-  background: var(--or); color: var(--nuit); font-weight: 500; font-variant: small-caps; letter-spacing: .05em;
-  padding: .5rem 1.4rem; border-radius: 2px; box-shadow: 0 6px 24px #000a;
+  background: var(--encre); color: #fff; font-weight: 600;
+  padding: .6rem 1.3rem; border-radius: 999px; box-shadow: 0 0 0 2px var(--magenta), 0 8px 28px #15131f55;
   animation: entree .4s; white-space: nowrap; }
 
-@media (max-width: 400px) { .ligne { grid-template-columns: 1fr; } .ligne .qui { text-align: left; line-height: 1.1; margin-top: .35rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
