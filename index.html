@@ -19,17 +19,21 @@
   <section id="ecran-accueil" class="ecran actif">
     <header class="frontispice">
       <h1 aria-label="Au revoir">au<br>rev<span class="o-neant" aria-hidden="true">o</span>ir</h1>
-      <p class="devise">La cérémonie officielle de Charles, Vincent et Jean.</p>
+      <p class="devise">La cérémonie officielle des adieux entre Charles, Vincent et Jean&nbsp;: des politesses, des claquements de doigts, puis le néant.</p>
     </header>
-    <p class="rubrique">On désigne d'abord celui qui s'en va.</p>
-    <p class="question">Qui s'en va&nbsp;?</p>
-    <div id="choix-freres" class="choix"></div>
-    <button id="btn-collection" class="btn lien">Ma collection <span id="compteur-collection"></span></button>
+    <div class="choisir">
+      <h2 class="question" id="question-partant">Qui s'en va&nbsp;?</h2>
+      <div id="choix-freres" class="choix" role="group" aria-labelledby="question-partant"></div>
+      <p class="collection-lien">
+        <button id="btn-collection" class="btn lien">Voir ma collection</button>
+        <span id="compteur-collection" class="petit"></span>
+      </p>
+    </div>
   </section>
 
   <!-- Cérémonie -->
   <section id="ecran-ceremonie" class="ecran">
-    <p class="titre-partie"><span class="num">1/4</span>La désignation</p>
+    <p class="titre-partie"><span class="num">1.</span>La désignation</p>
     <p id="rubrique-pointage" class="rubrique"></p>
     <div id="pointage">
       <span class="doigt">👉</span><span id="cible" class="cible"></span>
@@ -37,10 +41,10 @@
     <div id="lignes"></div>
     <div id="zone-claquement" class="cache">
       <p id="tour-claquement"></p>
-      <button id="btn-claquer" class="btn claquer">🫰</button>
+      <button id="btn-claquer" class="btn claquer" aria-label="Claquer des doigts">🫰</button>
       <p id="reste-claquement" class="petit"></p>
     </div>
-    <button id="btn-suivant" class="btn">Suivant</button>
+    <button id="btn-suivant" class="btn">Phrase suivante</button>
   </section>
 
   <!-- Au revoir -->
@@ -49,8 +53,8 @@
     <div id="apres" class="cache">
       <div id="decouvertes"></div>
       <button id="btn-rejouer" class="btn">Encore un au revoir</button>
-      <button id="btn-partager" class="btn secondaire">Partager</button>
-      <button id="btn-accueil" class="btn lien">Retour</button>
+      <button id="btn-partager" class="btn secondaire">Partager le texte</button>
+      <button id="btn-accueil" class="btn lien">Choisir un autre partant</button>
     </div>
   </section>
 
@@ -59,10 +63,10 @@
     <h2>Ma collection</h2>
     <p id="progression" class="petit"></p>
     <div id="grille-collection"></div>
-    <button id="btn-retour-collection" class="btn">Retour</button>
+    <button id="btn-retour-collection" class="btn">Retour à l'accueil</button>
   </section>
 
-  <div id="toast" class="cache"></div>
+  <div id="toast" class="cache" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="app.js"></script>

@@ -3,7 +3,7 @@ html, body { margin: 0; height: 100%; }
 :root {
   --brume: #e7e5ef;     /* fond : gris lavande froid */
   --encre: #15131f;     /* texte, et le néant */
-  --gris: #6d6880;      /* texte secondaire */
+  --gris: #5a556b;      /* texte secondaire, contraste AA sur la brume */
   --filet: #15131f1f;
   --magenta: #ff3d7f;   /* le bord du trou noir */
   /* Une couleur par frère : Charles, Vincent, Jean */
@@ -60,8 +60,9 @@ body {
 @keyframes entree { from { opacity: 0; } }
 
 /* Accueil : le « o » de revoir est le néant. C'est le seul geste fort du site. */
-.frontispice { margin: 1rem 0 3rem; }
-h1 { font-family: var(--titre); font-weight: 600; font-size: clamp(4.5rem, 27vw, 10rem); white-space: nowrap; line-height: .85;
+.frontispice { margin: 1rem 0 2.5rem; }
+.choisir { display: flex; flex-direction: column; }
+h1 { font-family: var(--titre); font-weight: 600; font-size: min(27vw, 10rem); white-space: nowrap; line-height: .85;
   letter-spacing: -.03em; margin: 0 0 1.25rem; margin-left: -.06em; }
 .o-neant { display: inline-block; color: transparent; position: relative; }
 .o-neant::after { content: ""; position: absolute; left: 50%; top: 58%; width: .62em; height: .62em; translate: -50% -50%;
@@ -70,10 +71,10 @@ h1 { font-family: var(--titre); font-weight: 600; font-size: clamp(4.5rem, 27vw,
   animation: respire 4s ease-in-out infinite; }
 @keyframes respire { 50% { box-shadow: 0 0 0 .025em var(--brume), 0 0 0 .05em var(--magenta), 0 0 .4em .08em #4a5cff55; } }
 h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 1; letter-spacing: -.02em; margin: 1rem 0 .5rem; }
-.devise { color: var(--gris); margin: 0; max-width: 22rem; }
+.devise { color: var(--gris); margin: 0; max-width: 24rem; font-size: 1.05rem; line-height: 1.5; text-wrap: pretty; }
 
 .rubrique { color: var(--gris); margin: 0; font-size: .95rem; }
-.question { font-family: var(--titre); font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; margin: .15rem 0 1rem; }
+.question { font-family: var(--titre); font-weight: 600; font-size: 1.6rem; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 .9rem; }
 .petit { font-size: .9rem; color: var(--gris); }
 
 .choix { display: flex; flex-direction: column; width: 100%; margin-bottom: 2.5rem; border-top: 2px solid var(--encre); }
@@ -89,22 +90,29 @@ h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 
 
 /* Les frères : grandes lignes, chacun sa couleur */
 .btn.frere { width: 100%; margin: 0; padding: .7rem 0; background: none; color: var(--encre); border-radius: 0; text-align: left;
-  border-bottom: 1px solid var(--filet); font-family: var(--titre); font-weight: 600; font-size: 2.6rem; letter-spacing: -.015em; line-height: 1.1;
+  border-bottom: 1px solid var(--filet); font-family: var(--titre); font-weight: 600; font-size: min(2.6rem, 13vw); letter-spacing: -.015em; line-height: 1.1;
   display: flex; align-items: center; justify-content: space-between; opacity: 0; animation: apparait .4s forwards;
   transition: color .15s, padding .2s; }
-.btn.frere::after { content: "👉"; font-size: 1.6rem; opacity: 0; translate: -.75rem 0; transition: opacity .2s, translate .2s; transform: scaleX(-1); }
+.btn.frere { justify-content: flex-start; gap: .9rem; }
+.pastille { width: .42em; height: .42em; border-radius: 50%; flex-shrink: 0; background: var(--f, var(--encre)); translate: 0 .04em;
+  transition: scale .2s; }
+.btn.frere.tous .pastille { background: conic-gradient(var(--f0) 0 33%, var(--f1) 0 66%, var(--f2) 0); width: .62em; height: .62em; }
+.btn.frere:hover .pastille, .btn.frere:focus-visible .pastille { scale: 1.25; }
+.btn.frere::after { margin-left: auto; content: "👉"; font-size: 1.6rem; opacity: 0; translate: -.75rem 0; transition: opacity .2s, translate .2s; transform: scaleX(-1); }
 .btn.frere:hover, .btn.frere:focus-visible { color: var(--f, var(--encre)); padding-left: .4rem; background: none; }
 .btn.frere:hover::after, .btn.frere:focus-visible::after { opacity: 1; translate: 0 0; }
 .btn.frere:nth-child(1) { --f: var(--f0); animation-delay: .1s; }
 .btn.frere:nth-child(2) { --f: var(--f1); animation-delay: .18s; }
 .btn.frere:nth-child(3) { --f: var(--f2); animation-delay: .26s; }
 .btn.frere:nth-child(4) { animation-delay: .34s; font-size: 1.5rem; color: var(--gris); padding: 1rem 0; }
+.collection-lien { margin: 0; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.collection-lien .btn.lien { margin: 0; padding: .6rem 0; }
 @keyframes apparait { to { opacity: 1; } }
 
 /* ---------- Cérémonie ---------- */
 .titre-partie { font-weight: 600; font-size: .95rem; margin: 0; display: flex; align-items: baseline; gap: .6rem; }
-.titre-partie .num { font-variant-numeric: tabular-nums; color: var(--brume); background: var(--encre); border-radius: 999px;
-  padding: .05rem .55rem; font-size: .8rem; }
+.titre-partie { font-size: 1.05rem; gap: .35rem; }
+.titre-partie .num { font-variant-numeric: tabular-nums; }
 .entete-partie { margin: 1.75rem 0 .5rem; padding-top: 1rem; border-top: 2px solid var(--encre); animation: entree .4s both; }
 #ecran-ceremonie > .titre-partie { padding-top: .25rem; }
 #pointage { font-family: var(--titre); font-weight: 600; letter-spacing: -.02em; font-size: 3rem; margin: .5rem 0 .5rem;
@@ -117,7 +125,7 @@ h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 
 .ligne { font-family: var(--titre); font-size: 1.55rem; font-weight: 400; letter-spacing: 0; line-height: 1.25; display: flex; flex-direction: column;
   padding-left: .85rem; border-left: 3px solid var(--f, var(--encre)); animation: dit .35s ease-out both; }
 .ligne .dit, #pointage .cible { text-shadow: 0 0 .35em var(--brume), 0 0 .1em var(--brume); }
-.ligne .qui { font-family: var(--texte); font-size: .8rem; font-weight: 600; letter-spacing: 0; color: var(--f, var(--gris)); margin-bottom: .1rem; }
+.ligne .qui { font-family: var(--texte); font-size: .9rem; font-weight: 600; letter-spacing: 0; color: var(--f, var(--gris)); margin-bottom: .1rem; }
 @keyframes dit { from { opacity: 0; transform: translateX(-8px); } }
 .aspiree { animation: aspire 1.4s cubic-bezier(.6,0,.9,.4) forwards; }
 @keyframes aspire { to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0) rotate(540deg); filter: blur(4px); } }
@@ -149,7 +157,8 @@ h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 
 .onomatopee { position: fixed; z-index: 25; pointer-events: none; font-family: var(--titre); font-weight: 600; font-style: italic;
   font-size: 2.8rem; color: var(--encre); text-shadow: 3px 3px 0 var(--magenta); animation: onoma .9s ease-out forwards; }
 @keyframes onoma { 0% { transform: scale(.2) rotate(var(--r)); opacity: 1; } 30% { transform: scale(1.2) rotate(var(--r)); } 100% { transform: translateY(-80px) scale(1) rotate(var(--r)); opacity: 0; } }
-#btn-suivant { align-self: stretch; }
+#btn-suivant { align-self: stretch; position: sticky; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 3;
+  box-shadow: 0 0 0 .6rem var(--brume); }
 
 /* ---------- Fin : le néant a tout avalé ---------- */
 #ecran-fin { background: #000; color: #e7e5ef; justify-content: center; align-items: center; text-align: center; max-width: none; z-index: 10; }
@@ -186,5 +195,22 @@ h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 
   background: var(--encre); color: #fff; font-weight: 600;
   padding: .6rem 1.3rem; border-radius: 999px; box-shadow: 0 0 0 2px var(--magenta), 0 8px 28px #15131f55;
   animation: entree .4s; white-space: nowrap; }
+
+/* ---------- Grand écran : le titre à gauche, le choix à droite ---------- */
+@media (min-width: 960px) {
+  #ecran-accueil.actif { max-width: 76rem; flex-direction: row; align-items: center; justify-content: space-between; gap: 5rem; padding: 3rem 3rem; }
+  .frontispice { margin: 0; flex: 1 1 auto; }
+  h1 { font-size: clamp(10rem, 15vw, 15rem); }
+  .devise { font-size: 1.2rem; max-width: 30rem; }
+  .choisir { flex: 0 1 26rem; }
+  .question { font-size: 2rem; }
+  .btn.frere { font-size: min(3rem, 5vw); }
+  #ecran-ceremonie { max-width: 46rem; padding-top: 3rem; }
+  #pointage { font-size: 4.5rem; }
+  #pointage.tous { font-size: 2.6rem; }
+  .ligne { font-size: 2rem; }
+  .titre-partie { font-size: 1.15rem; }
+  #ecran-collection { max-width: 52rem; padding-top: 3rem; }
+}
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
