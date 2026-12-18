@@ -160,10 +160,10 @@
     const badgeNeant = rgNeant > 0 ? `<span class="badge r-${ORDRE[rgNeant]}">${RARETES[ORDRE[rgNeant]].label}</span>` : "";
     const debut = Math.floor(Math.random() * r.length);
     etapes = [
-      ...r.map((f, i) => ({ ...(i === 0 && { partie: `<span class="num">2/4</span>Les politesses`, rubrique: "Chacun prend la parole au moins une fois, puis on se répond." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
+      ...r.map((f, i) => ({ ...(i === 0 && { partie: `<span class="num">2.</span>Les politesses`, rubrique: "Chacun parle au moins une fois. Ensuite, on se renvoie la politesse." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
       // Les frères se répondent, chacun son tour
       ...tirage.toutes.map((t, i) => ({ qui: qui(debut + i), txt: `En toute ${motHTML(t)}.`, rarete: t.rarete })),
-      { partie: `<span class="num">3/4</span>L'annonce`, rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
+      { partie: `<span class="num">3.</span>L'annonce`, rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
       { qui: auHasard(r), txt: "Après, il n'y aura plus rien." },
       { qui: auHasard(r), txt: `<span class="mot r-${tirage.deux.rarete}">${tirage.deux.mot}</span>…` +
           (tirage.deux.rarete !== "commune" ? `<span class="badge r-${tirage.deux.rarete}">${RARETES[tirage.deux.rarete].label}</span>` : ""), rarete: tirage.deux.rarete },
@@ -171,7 +171,9 @@
       { claquements: true },
     ];
     indexEtape = 0;
+    $("btn-rejouer").textContent = partant === TOUS ? "Encore un au revoir général" : `Encore un au revoir à ${partant}`;
     montrer("ecran-ceremonie");
+    $("btn-suivant").focus({ preventScroll: true });
     setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#15131f", "#ff3d7f"], 25, 6); }, 300);
     suivant();
   }
@@ -199,19 +201,20 @@
   }
 
   function demarrerClaquements() {
-    ajouterRubrique(`<span class="num">4/4</span>Les claquements`, "Chacun claque des doigts, à son tour.");
+    ajouterRubrique(`<span class="num">4.</span>Les claquements`, "Chacun claque des doigts à son tour. Appuyez sur le disque pour claquer.");
     indexClaquement = 0;
     $("btn-suivant").classList.add("cache");
     $("zone-claquement").classList.remove("cache");
     if (tirage.rafale) { toast("✨ Rafale légendaire ✨"); flash("#ffd35a"); confettis(120); secouer(true); }
     majClaquement();
+    $("btn-claquer").focus({ preventScroll: true });
     $("zone-claquement").scrollIntoView({ behavior: "smooth", block: "end" });
   }
   function majClaquement() {
     const reste = tirage.claquements.length - indexClaquement;
     const qui = tirage.claquements[indexClaquement];
     $("tour-claquement").innerHTML = `Au tour de <span class="nom" data-frere="${FRERES.indexOf(qui)}">${qui}</span>`;
-    $("reste-claquement").textContent = reste > 1 ? `encore ${reste} claquements` : "dernier claquement";
+    $("reste-claquement").textContent = reste > 1 ? `Encore ${reste} claquements` : "Dernier claquement";
   }
   function claquer() {
     claquerSon();
@@ -266,6 +269,7 @@
     setTimeout(() => ar.classList.add("visible"), 400);
     setTimeout(() => {
       $("apres").classList.remove("cache");
+      $("btn-rejouer").focus({ preventScroll: true });
       const meilleure = rangMax(nouvelles);
       if (meilleure >= 2) setTimeout(() => effetRarete($("decouvertes"), ORDRE[meilleure]), nouvelles.length * 150);
     }, 3200);
@@ -285,13 +289,13 @@
     const txt = texteAuRevoir();
     try {
       if (navigator.share) await navigator.share({ text: txt });
-      else { await navigator.clipboard.writeText(txt); toast("Copié !"); }
+      else { await navigator.clipboard.writeText(txt); toast("Texte copié"); }
     } catch (e) { /* annulé */ }
   }
 
   function afficherCollection() {
     const col = lireCollection(), total = totalCartes();
-    $("progression").innerHTML = `${col.size} / ${total} cartes découvertes<div class="barre"><div style="width:0"></div></div>`;
+    $("progression").innerHTML = `${col.size} cartes découvertes sur ${total}<div class="barre"><div style="width:0"></div></div>`;
     let html = "";
     for (const c of CATEGORIES) {
       html += `<div class="categorie"><h3>${c.titre}</h3><div class="cartes">`;
@@ -307,7 +311,7 @@
     montrer("ecran-collection");
     setTimeout(() => { $("progression").querySelector(".barre div").style.width = (100 * col.size / total) + "%"; }, 100);
   }
-  const majCompteur = () => { $("compteur-collection").textContent = `(${lireCollection().size}/${totalCartes()})`; };
+  const majCompteur = () => { $("compteur-collection").textContent = `${lireCollection().size} cartes sur ${totalCartes()}`; };
 
   // ---------- Initialisation ----------
   const accueil = () => {
@@ -316,7 +320,8 @@
   };
   [...FRERES, TOUS].forEach((f) => {
     const b = document.createElement("button");
-    b.className = "btn frere"; b.textContent = f === TOUS ? "Tout le monde" : f;
+    b.className = "btn frere"; b.innerHTML = `<span class="pastille" aria-hidden="true"></span>${f === TOUS ? "Tout le monde" : f}`;
+    if (f !== TOUS) b.dataset.frere = FRERES.indexOf(f); else b.classList.add("tous");
     b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 30, 7); setTimeout(() => lancer(f), 250); };
     $("choix-freres").appendChild(b);
   });
