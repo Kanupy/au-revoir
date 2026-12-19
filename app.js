@@ -7,6 +7,17 @@
     epique: ["#d6a8ff", "#9d4dff", "#ff3d9a", "#ffffff"], legendaire: ["#ffd35a", "#ffb300", "#ff6a00", "#ff3d9a", "#ffffff"] };
   const nomCible = (p) => (p === TOUS ? FRERES.slice(0, -1).join(", ") + " et " + FRERES[FRERES.length - 1] : p);
 
+  // Apostrophes courbes à l'affichage. Les mots de data.js restent tels quels : ils servent de clés à la collection.
+  const typo = (txt) => txt.replace(/'/g, "’");
+  const cartes = (n) => `${n} carte${n > 1 ? "s" : ""}`;
+  const calme = matchMedia("(prefers-reduced-motion: reduce)");   // animations réduites demandées par l'appareil
+  const defiler = (el) => el.scrollIntoView({ behavior: calme.matches ? "auto" : "smooth", block: "end" });
+
+  // Minuteries de la cérémonie, annulées si on la quitte en route
+  let minuteries = [];
+  const plusTard = (fn, ms) => minuteries.push(setTimeout(fn, ms));
+  const annulerMinuteries = () => { minuteries.forEach(clearTimeout); minuteries = []; };
+
   // ---------- Hasard ----------
   const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)];
   const tiragePondere = (liste) => {
@@ -26,7 +37,7 @@
 
   // ---------- Collection ----------
   const lireCollection = () => { try { return new Set(JSON.parse(localStorage.getItem(CLE)) || []); } catch { return new Set(); } };
-  const sauverCollection = (s) => localStorage.setItem(CLE, JSON.stringify([...s]));
+  const sauverCollection = (s) => { try { localStorage.setItem(CLE, JSON.stringify([...s])); } catch { /* stockage bloqué : la cérémonie continue */ } };
   const CATEGORIES = [
     { id: "toute", titre: "En toute…", table: EN_TOUTE },
     { id: "deux", titre: "Les deux…", table: DEUX_DERNIERS },
@@ -54,7 +65,8 @@
 
   // ---------- Effets graphiques ----------
   const fx = $("fx"), ctx = fx.getContext("2d");
-  let L = 0, H = 0, dpr = 1, particules = [];
+  let L = 0, H = 0, dpr = 1, particules = [], anime = false;
+  const animer = () => { if (!anime && particules.length) { anime = true; requestAnimationFrame(boucle); } };
   function redim() {
     dpr = Math.min(window.devicePixelRatio || 1, 2); L = innerWidth; H = innerHeight;
     for (const [c, x] of [[fx, ctx]]) { c.width = L * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
@@ -62,22 +74,26 @@
   addEventListener("resize", redim); redim();
 
   function eclat(x, y, couleurs, n = 30, vitesse = 6) {
+    if (calme.matches) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28, v = Math.random() * vitesse + 1;
       particules.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: .12, vie: 1, dv: Math.random() * .02 + .015,
         c: auHasard(couleurs), t: Math.random() * 3 + 1.5, forme: Math.random() < .3 ? "etoile" : "rond" });
     }
+    animer();
   }
   function confettis(n = 150) {
+    if (calme.matches) return;
     for (let i = 0; i < n; i++) {
       particules.push({ x: Math.random() * L, y: -20 - Math.random() * H * .5, vx: Math.random() * 2 - 1, vy: Math.random() * 3 + 2,
         g: .03, vie: 1, dv: .004, c: auHasard(COULEURS.legendaire.concat(["#00c2ff", "#22d39a", "#9d4dff"])),
         t: Math.random() * 6 + 4, forme: "confetti", rot: Math.random() * 6, vr: Math.random() * .3 - .15 });
     }
+    animer();
   }
   const centreDe = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  const flash = (couleur = "#fff") => { const f = $("flash"); f.style.background = couleur; f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); };
-  const secouer = (fort) => { const b = document.body, c = fort ? "secoue-fort" : "secoue"; b.classList.remove("secoue", "secoue-fort"); void b.offsetWidth; b.classList.add(c); };
+  const flash = (couleur = "#fff") => { if (calme.matches) return; const f = $("flash"); f.style.background = couleur; f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); };
+  const secouer = (fort) => { if (calme.matches) return; const b = document.body, c = fort ? "secoue-fort" : "secoue"; b.classList.remove("secoue", "secoue-fort"); void b.offsetWidth; b.classList.add(c); };
 
   function dessinerEtoile(c, x, y, r) {
     c.beginPath();
@@ -85,7 +101,7 @@
     c.closePath(); c.fill();
   }
 
-  function boucle(t) {
+  function boucle() {
     // Particules
     ctx.clearRect(0, 0, L, H);
     particules = particules.filter((p) => (p.vie -= p.dv) > 0 && p.y < H + 40);
@@ -99,9 +115,9 @@
       else { ctx.beginPath(); ctx.arc(p.x, p.y, p.t, 0, 6.28); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
-    requestAnimationFrame(boucle);
+    anime = false;
+    animer();
   }
-  requestAnimationFrame(boucle);
 
   function effetRarete(el, rarete) {
     const [x, y] = centreDe(el);
@@ -111,7 +127,7 @@
   }
 
   // ---------- Tirage d'un au revoir ----------
-  const elision = (nom) => (/^[aeiouyéèêâîôûœh]/i.test(nom) ? "l'" + nom : "le " + nom);
+  const elision = (nom) => (/^[aeiouyéèêâîôûœh]/i.test(nom) ? "l’" + nom : "le " + nom);
 
   function tirerAuRevoir(partant) {
     const restants = melanger(partant === TOUS ? FRERES : FRERES.filter((f) => f !== partant));
@@ -132,18 +148,21 @@
   }
 
   // ---------- Écrans ----------
-  const montrer = (id) => { document.querySelectorAll(".ecran").forEach((e) => e.classList.remove("actif")); $(id).classList.add("actif"); window.scrollTo(0, 0); };
+  const montrer = (id) => { document.querySelectorAll(".ecran").forEach((e) => e.classList.remove("actif")); $(id).classList.add("actif"); window.scrollTo(0, 0);
+    document.querySelector('meta[name="theme-color"]').content = id === "ecran-fin" ? "#000000" : "#e7e5ef"; };
   const toast = (txt) => { const t = $("toast"); t.textContent = txt; t.classList.add("cache"); void t.offsetWidth; t.classList.remove("cache"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("cache"), 2200); };
 
   const motHTML = ({ mot, rarete }, badge = true) =>
-    `<span class="mot r-${rarete}">${mot}</span>` +
+    `<span class="mot r-${rarete}">${typo(mot)}</span>` +
     (badge && rarete !== "commune" ? `<span class="badge r-${rarete}">${RARETES[rarete].label}</span>` : "");
 
   let tirage, etapes, indexEtape, indexClaquement;
 
   function lancer(partant) {
+    annulerMinuteries();
     tirage = tirerAuRevoir(partant);
     $("trou-noir").classList.remove("ouvert", "vorace");
+    document.querySelectorAll(".aspiree").forEach((el) => { el.classList.remove("aspiree"); el.style.animationDelay = ""; });
     $("cible").textContent = nomCible(partant);
     document.querySelector("#pointage .doigt").textContent = partant === TOUS ? "👉👈" : "👉";
     $("pointage").classList.toggle("tous", partant === TOUS);
@@ -154,7 +173,7 @@
     $("zone-claquement").classList.add("cache");
     $("btn-suivant").classList.remove("cache");
     const r = tirage.restants, qui = (i) => r[i % r.length];
-    const neant = elision(tirage.nom.mot).replace(tirage.nom.mot, motHTML(tirage.nom, false)) +
+    const neant = elision(tirage.nom.mot).replace(tirage.nom.mot, () => motHTML(tirage.nom, false)) +
       tirage.adjectifs.map((a) => " " + motHTML(a, false)).join("");
     const rgNeant = rangMax([tirage.nom, ...tirage.adjectifs]);
     const badgeNeant = rgNeant > 0 ? `<span class="badge r-${ORDRE[rgNeant]}">${RARETES[ORDRE[rgNeant]].label}</span>` : "";
@@ -163,8 +182,8 @@
       ...r.map((f, i) => ({ ...(i === 0 && { partie: `<span class="num">2.</span>Les politesses`, rubrique: "Chacun parle au moins une fois. Ensuite, on se renvoie la politesse." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
       // Les frères se répondent, chacun son tour
       ...tirage.toutes.map((t, i) => ({ qui: qui(debut + i), txt: `En toute ${motHTML(t)}.`, rarete: t.rarete })),
-      { partie: `<span class="num">3.</span>L'annonce`, rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
-      { qui: auHasard(r), txt: "Après, il n'y aura plus rien." },
+      { partie: `<span class="num">3.</span>L’annonce`, rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
+      { qui: auHasard(r), txt: "Après, il n’y aura plus rien." },
       { qui: auHasard(r), txt: `<span class="mot r-${tirage.deux.rarete}">${tirage.deux.mot}</span>…` +
           (tirage.deux.rarete !== "commune" ? `<span class="badge r-${tirage.deux.rarete}">${RARETES[tirage.deux.rarete].label}</span>` : ""), rarete: tirage.deux.rarete },
       { qui: auHasard(r), txt: `Seulement ${neant}.${badgeNeant}`, rarete: ORDRE[rgNeant], neant: true },
@@ -174,7 +193,7 @@
     $("btn-rejouer").textContent = partant === TOUS ? "Encore un au revoir général" : `Encore un au revoir à ${partant}`;
     montrer("ecran-ceremonie");
     $("btn-suivant").focus({ preventScroll: true });
-    setTimeout(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#15131f", "#ff3d7f"], 25, 6); }, 300);
+    plusTard(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#15131f", "#ff3d7f"], 25, 6); }, 300);
     suivant();
   }
 
@@ -188,15 +207,15 @@
     div.dataset.frere = FRERES.indexOf(e.qui);
     div.innerHTML = `<span class="qui">${e.qui}</span><span class="dit">${e.txt}</span>`;
     $("lignes").appendChild(div);
-    div.scrollIntoView({ behavior: "smooth", block: "end" });
+    defiler(div);
     if (e.neant) $("trou-noir").classList.add("ouvert");
-    if (e.rarete && e.rarete !== "commune") setTimeout(() => effetRarete(div, e.rarete), 350);
+    if (e.rarete && e.rarete !== "commune") plusTard(() => effetRarete(div, e.rarete), 350);
   }
 
   function ajouterRubrique(partie, rubrique) {
     const d = document.createElement("div");
     d.className = "entete-partie";
-    d.innerHTML = `<p class="titre-partie">${partie}</p>` + (rubrique ? `<p class="rubrique">${rubrique}</p>` : "");
+    d.innerHTML = `<h2 class="titre-partie">${partie}</h2>` + (rubrique ? `<p class="rubrique">${rubrique}</p>` : "");
     $("lignes").appendChild(d);
   }
 
@@ -208,7 +227,7 @@
     if (tirage.rafale) { toast("✨ Rafale légendaire ✨"); flash("#ffd35a"); confettis(120); secouer(true); }
     majClaquement();
     $("btn-claquer").focus({ preventScroll: true });
-    $("zone-claquement").scrollIntoView({ behavior: "smooth", block: "end" });
+    defiler($("zone-claquement"));
   }
   function majClaquement() {
     const reste = tirage.claquements.length - indexClaquement;
@@ -228,7 +247,7 @@
     o.style.setProperty("--r", (Math.random() * 30 - 15) + "deg");
     document.body.appendChild(o); setTimeout(() => o.remove(), 900);
     indexClaquement++;
-    if (indexClaquement >= tirage.claquements.length) { $("zone-claquement").classList.add("cache"); setTimeout(aspirer, 500); }
+    if (indexClaquement >= tirage.claquements.length) { $("zone-claquement").classList.add("cache"); plusTard(aspirer, 500); }
     else majClaquement();
   }
 
@@ -242,12 +261,11 @@
       el.style.animationDelay = i * 60 + "ms";
       el.classList.add("aspiree");
     });
-    setTimeout(fin, 1900);
+    plusTard(fin, 1900);
   }
 
   function fin() {
     $("trou-noir").classList.remove("ouvert", "vorace");
-    document.querySelectorAll("#pointage, #ecran-ceremonie > .titre-partie, #rubrique-pointage").forEach((el) => { el.classList.remove("aspiree"); el.style.animationDelay = ""; });
     const col = lireCollection();
     const nouvelles = [];
     const ajoute = (cle, item) => { if (!col.has(cle)) { col.add(cle); nouvelles.push(item); } };
@@ -261,17 +279,17 @@
     nouvelles.sort((a, b) => ORDRE.indexOf(a.rarete) - ORDRE.indexOf(b.rarete));
     $("decouvertes").innerHTML = nouvelles.length
       ? `<p class="decouvertes-titre">${nouvelles.length > 1 ? "Nouvelles cartes" : "Nouvelle carte"}</p>` +
-        nouvelles.map((n, i) => `<span class="carte retournee r-${n.rarete}" style="animation-delay:${i * 150}ms">${n.mot}</span>`).join("")
+        nouvelles.map((n, i) => `<span class="carte retournee r-${n.rarete}" style="animation-delay:${i * 150}ms">${typo(n.mot)}</span>`).join("")
       : `<p class="petit">Aucune nouvelle carte. Le néant, encore.</p>`;
     const ar = $("au-revoir"); ar.classList.remove("visible");
     $("apres").classList.add("cache");
     montrer("ecran-fin");
-    setTimeout(() => ar.classList.add("visible"), 400);
-    setTimeout(() => {
+    plusTard(() => ar.classList.add("visible"), 400);
+    plusTard(() => {
       $("apres").classList.remove("cache");
       $("btn-rejouer").focus({ preventScroll: true });
       const meilleure = rangMax(nouvelles);
-      if (meilleure >= 2) setTimeout(() => effetRarete($("decouvertes"), ORDRE[meilleure]), nouvelles.length * 150);
+      if (meilleure >= 2) plusTard(() => effetRarete($("decouvertes"), ORDRE[meilleure]), nouvelles.length * 150);
     }, 3200);
     majCompteur();
   }
@@ -279,58 +297,77 @@
   function texteAuRevoir() {
     const t = tirage;
     const neant = [elision(t.nom.mot), ...t.adjectifs.map((a) => a.mot)].join(" ");
-    return `${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` +
+    return typo(`${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` +
       t.restants.map(() => (t.partant === TOUS ? "Et je vous dis…" : "Et je te dis…")).join(" ") + "\n" +
       t.toutes.map((x) => `En toute ${x.mot}.`).join(" ") +
       `\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\n${t.deux.mot}…\nSeulement ${neant}.\n` +
-      "🫰".repeat(t.claquements.length) + "\n\nau revoir.";
+      "🫰".repeat(t.claquements.length) + "\n\nau revoir.");
   }
   async function partager() {
     const txt = texteAuRevoir();
     try {
       if (navigator.share) await navigator.share({ text: txt });
       else { await navigator.clipboard.writeText(txt); toast("Texte copié"); }
-    } catch (e) { /* annulé */ }
+    } catch (e) { if (e.name !== "AbortError") toast("Partage bloqué. Autorisez le presse-papiers."); }
   }
 
+  const INCONNUE = `<span class="carte inconnue" aria-hidden="true">???</span>`;
   function afficherCollection() {
     const col = lireCollection(), total = totalCartes();
-    $("progression").innerHTML = `${col.size} cartes découvertes sur ${total}<div class="barre"><div style="width:0"></div></div>`;
+    $("progression").innerHTML = `${cartes(col.size)} ${col.size > 1 ? "découvertes" : "découverte"} sur ${total}<div class="barre"><div style="width:0"></div></div>`;
     let html = "";
     for (const c of CATEGORIES) {
       html += `<div class="categorie"><h3>${c.titre}</h3><div class="cartes">`;
       for (const r of ORDRE) for (const mot of c.table[r]) {
-        html += col.has(`${c.id}:${mot}`) ? `<span class="carte r-${r}">${mot}</span>` : `<span class="carte inconnue">???</span>`;
+        html += col.has(`${c.id}:${mot}`) ? `<span class="carte r-${r}">${typo(mot)}</span>` : INCONNUE;
       }
       html += "</div></div>";
     }
     html += `<div class="categorie"><h3>Spécial</h3><div class="cartes">` +
-      (col.has("special:rafale") ? `<span class="carte r-legendaire">Rafale de 12 claquements</span>` : `<span class="carte inconnue">???</span>`) +
+      (col.has("special:rafale") ? `<span class="carte r-legendaire">Rafale de 12 claquements</span>` : INCONNUE) +
       "</div></div>";
     $("grille-collection").innerHTML = html;
     montrer("ecran-collection");
+    $("titre-collection").focus({ preventScroll: true });
     setTimeout(() => { $("progression").querySelector(".barre div").style.width = (100 * col.size / total) + "%"; }, 100);
   }
-  const majCompteur = () => { $("compteur-collection").textContent = `${lireCollection().size} cartes sur ${totalCartes()}`; };
+  const majCompteur = () => { $("compteur-collection").textContent = `${cartes(lireCollection().size)} sur ${totalCartes()}`; };
 
   // ---------- Initialisation ----------
+  let dernierBouton;   // pour rendre le focus au bouton d'où l'on est parti
   const accueil = () => {
+    $("trou-noir").classList.remove("ouvert", "vorace");
     montrer("ecran-accueil");
+    if (dernierBouton) dernierBouton.focus({ preventScroll: true });
     document.querySelectorAll(".btn.frere").forEach((b) => { b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; });
   };
+  // L'adresse suit l'écran : le bouton retour du téléphone ramène à l'accueil au lieu de quitter le site.
+  const aller = (ancre) => history.pushState({ interne: true }, "", ancre);
+  const viderAncre = () => history.replaceState(null, "", location.href.split("#")[0]);
+  const retourAccueil = () => { if (history.state && history.state.interne) history.back(); else { viderAncre(); suivreAdresse(); } };
+  function suivreAdresse() {
+    annulerMinuteries();
+    if (location.hash === "#collection") { afficherCollection(); return; }
+    if (location.hash) viderAncre();   // une cérémonie ne se reprend pas en cours de route
+    accueil();
+  }
+  addEventListener("popstate", suivreAdresse);
+
   [...FRERES, TOUS].forEach((f) => {
     const b = document.createElement("button");
     b.className = "btn frere"; b.innerHTML = `<span class="pastille" aria-hidden="true"></span>${f === TOUS ? "Tout le monde" : f}`;
     if (f !== TOUS) b.dataset.frere = FRERES.indexOf(f); else b.classList.add("tous");
-    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 30, 7); setTimeout(() => lancer(f), 250); };
+    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 30, 7); dernierBouton = b;
+      annulerMinuteries(); plusTard(() => { aller("#ceremonie"); lancer(f); }, 250); };
     $("choix-freres").appendChild(b);
   });
   $("btn-suivant").onclick = suivant;
   $("btn-claquer").onclick = claquer;
   $("btn-rejouer").onclick = () => lancer(tirage.partant);
   $("btn-partager").onclick = partager;
-  $("btn-accueil").onclick = accueil;
-  $("btn-collection").onclick = afficherCollection;
-  $("btn-retour-collection").onclick = accueil;
+  $("btn-accueil").onclick = retourAccueil;
+  $("btn-collection").onclick = () => { annulerMinuteries(); dernierBouton = $("btn-collection"); aller("#collection"); afficherCollection(); };
+  $("btn-retour-collection").onclick = retourAccueil;
   majCompteur();
+  if (location.hash) suivreAdresse();
 })();

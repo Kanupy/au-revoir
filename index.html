@@ -15,6 +15,7 @@
   <canvas id="fx" aria-hidden="true"></canvas>
   <div id="flash" aria-hidden="true"></div>
 
+  <main>
   <!-- Accueil -->
   <section id="ecran-accueil" class="ecran actif">
     <header class="frontispice">
@@ -22,7 +23,7 @@
       <p class="devise">La cérémonie officielle des adieux entre Charles, Vincent et Jean&nbsp;: des politesses, des claquements de doigts, puis le néant.</p>
     </header>
     <div class="choisir">
-      <h2 class="question" id="question-partant">Qui s'en va&nbsp;?</h2>
+      <h2 class="question" id="question-partant">Qui s’en va&nbsp;?</h2>
       <div id="choix-freres" class="choix" role="group" aria-labelledby="question-partant"></div>
       <p class="collection-lien">
         <button id="btn-collection" class="btn lien">Voir ma collection</button>
@@ -33,14 +34,14 @@
 
   <!-- Cérémonie -->
   <section id="ecran-ceremonie" class="ecran">
-    <p class="titre-partie"><span class="num">1.</span>La désignation</p>
+    <h2 class="titre-partie"><span class="num">1.</span>La désignation</h2>
     <p id="rubrique-pointage" class="rubrique"></p>
     <div id="pointage">
-      <span class="doigt">👉</span><span id="cible" class="cible"></span>
+      <span class="doigt" aria-hidden="true">👉</span><span id="cible" class="cible"></span>
     </div>
-    <div id="lignes"></div>
+    <div id="lignes" role="log"></div>
     <div id="zone-claquement" class="cache">
-      <p id="tour-claquement"></p>
+      <p id="tour-claquement" aria-live="polite"></p>
       <button id="btn-claquer" class="btn claquer" aria-label="Claquer des doigts">🫰</button>
       <p id="reste-claquement" class="petit"></p>
     </div>
@@ -60,11 +61,12 @@
 
   <!-- Collection -->
   <section id="ecran-collection" class="ecran">
-    <h2>Ma collection</h2>
-    <p id="progression" class="petit"></p>
+    <h2 id="titre-collection" tabindex="-1">Ma collection</h2>
+    <div id="progression" class="petit"></div>
     <div id="grille-collection"></div>
-    <button id="btn-retour-collection" class="btn">Retour à l'accueil</button>
+    <button id="btn-retour-collection" class="btn">Retour à l’accueil</button>
   </section>
+  </main>
 
   <div id="toast" class="cache" role="status" aria-live="polite"></div>
 
