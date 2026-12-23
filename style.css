@@ -120,8 +120,8 @@ h1, h2, h3 { text-wrap: balance; }
 #scene { flex: 1; min-height: 0; width: 100%; max-width: 64rem; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--e, var(--encre)); }
 #scene > * { margin: 0; animation: dit .35s ease-out both; }
 #scene .qui { font-size: 1.6rem; font-weight: 600; line-height: 1.2; display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
-#scene .phrase { width: 100%; font-weight: 600; line-height: 1.08; letter-spacing: -.02em; padding: 0 .05em .08em;
-  transition: none; }   /* sa taille est mesurée en direct : aucune transition */
+#scene .phrase { width: 100%; font-weight: 600; line-height: 1.08; letter-spacing: -.02em; padding: 0 .05em .08em; }
+#scene * { transition: none; }   /* la taille du texte est mesurée en direct */
 #scene .r-legendaire { animation: brille 1.2s 4; }
 #scene .mot { color: inherit; }
 #scene .badge { font-size: 1rem; margin: .9rem 0 0; }
