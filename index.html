@@ -8,10 +8,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap">
   <title>Au revoir</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="La cérémonie officielle des adieux entre Charles, Vincent et Jean.">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <!-- Aperçu du lien dans WhatsApp, Messages, etc. (adresses complètes obligatoires) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://kanupy.github.io/au-revoir/">
+  <meta property="og:title" content="Au revoir">
+  <meta property="og:description" content="Des politesses, des claquements de doigts, puis le néant.">
+  <meta property="og:image" content="https://kanupy.github.io/au-revoir/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-  <div id="trou-noir" aria-hidden="true"></div>
+  <div id="neant" aria-hidden="true"></div>
   <canvas id="fx" aria-hidden="true"></canvas>
   <div id="flash" aria-hidden="true"></div>
 
@@ -22,9 +35,8 @@
       <h1 aria-label="Au revoir">au<br>rev<span class="o-neant" aria-hidden="true">o</span>ir</h1>
       <p class="devise">La cérémonie officielle des adieux entre Charles, Vincent et Jean&nbsp;: des politesses, des claquements de doigts, puis le néant.</p>
     </header>
-    <div class="choisir">
-      <h2 class="question" id="question-partant">Qui s’en va&nbsp;?</h2>
-      <div id="choix-freres" class="choix" role="group" aria-labelledby="question-partant"></div>
+    <div class="lancement">
+      <button id="btn-lancer" class="btn">Lancer la cérémonie</button>
       <p class="collection-lien">
         <button id="btn-collection" class="btn lien">Voir ma collection</button>
         <span id="compteur-collection" class="petit"></span>
@@ -32,30 +44,32 @@
     </div>
   </section>
 
-  <!-- Cérémonie -->
+  <!-- Cérémonie : une seule phrase à la fois, on touche l'écran pour passer à la suivante -->
   <section id="ecran-ceremonie" class="ecran">
-    <h2 class="titre-partie"><span class="num">1.</span>La désignation</h2>
-    <p id="rubrique-pointage" class="rubrique"></p>
-    <div id="pointage">
-      <span class="doigt" aria-hidden="true">👉</span><span id="cible" class="cible"></span>
-    </div>
-    <div id="lignes" role="log"></div>
-    <div id="zone-claquement" class="cache">
-      <p id="tour-claquement" aria-live="polite"></p>
-      <button id="btn-claquer" class="btn claquer" aria-label="Claquer des doigts">🫰</button>
-      <p id="reste-claquement" class="petit"></p>
-    </div>
-    <button id="btn-suivant" class="btn">Phrase suivante</button>
+    <header class="partie">
+      <h2 id="titre-partie"></h2>
+      <p id="rubrique" class="rubrique"></p>
+    </header>
+    <div id="scene" aria-live="polite"></div>
+    <p id="consigne" class="petit"></p>
+    <button id="btn-suivant" class="plein-ecran" aria-label="Continuer"></button>
+    <button id="btn-claquer" class="btn claquer cache" aria-label="Claquer des doigts">🫰</button>
   </section>
 
-  <!-- Au revoir -->
+  <!-- Au revoir : le noir reste jusqu'à ce qu'on touche l'écran -->
   <section id="ecran-fin" class="ecran">
-    <p id="au-revoir">au revoir.</p>
+    <div id="adieu" role="status">
+      <p id="qui-dit"></p>
+      <p id="au-revoir"></p>
+    </div>
+    <p id="consigne-fin" class="petit">Touchez l’écran pour revenir du néant</p>
+    <button id="btn-silence" class="plein-ecran" aria-label="Revenir du néant"></button>
     <div id="apres" class="cache">
       <div id="decouvertes"></div>
       <button id="btn-rejouer" class="btn">Encore un au revoir</button>
       <button id="btn-partager" class="btn secondaire">Partager le texte</button>
-      <button id="btn-accueil" class="btn lien">Choisir un autre partant</button>
+      <button id="btn-collection-fin" class="btn lien">Voir ma collection</button>
+      <button id="btn-accueil" class="btn lien">Retour à l’accueil</button>
     </div>
   </section>
 
@@ -63,6 +77,7 @@
   <section id="ecran-collection" class="ecran">
     <h2 id="titre-collection" tabindex="-1">Ma collection</h2>
     <div id="progression" class="petit"></div>
+    <ul id="legende" class="petit"></ul>
     <div id="grille-collection"></div>
     <button id="btn-retour-collection" class="btn">Retour à l’accueil</button>
   </section>
@@ -70,7 +85,7 @@
 
   <div id="toast" class="cache" role="status" aria-live="polite"></div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
