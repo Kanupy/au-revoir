@@ -2,10 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const ORDRE = ["commune", "rare", "epique", "legendaire"];
   const CLE = "aurevoir-collection-v1";
-  const TOUS = "TOUS";
   const COULEURS = { commune: ["#15131f", "#8b87a0"], rare: ["#6fd0ff", "#00c2ff", "#ffffff"],
     epique: ["#d6a8ff", "#9d4dff", "#ff3d9a", "#ffffff"], legendaire: ["#ffd35a", "#ffb300", "#ff6a00", "#ff3d9a", "#ffffff"] };
-  const nomCible = (p) => (p === TOUS ? FRERES.slice(0, -1).join(", ") + " et " + FRERES[FRERES.length - 1] : p);
 
   // Apostrophes courbes à l'affichage. Les mots de data.js restent tels quels : ils servent de clés à la collection.
   const typo = (txt) => txt.replace(/'/g, "’");
@@ -137,11 +135,10 @@
   // ---------- Tirage d'un au revoir ----------
   const elision = (nom) => (/^[aeiouyéèêâîôûœh]/i.test(nom) ? "l’" + nom : "le " + nom);
 
-  // Les trois frères sont toujours là, et celui qui part participe comme les autres.
-  function tirerAuRevoir(partant) {
+  // Les trois frères sont toujours là et se disent au revoir tous ensemble.
+  function tirerAuRevoir() {
     const [toute, deux, nom, adj] = CATEGORIES, col = lireCollection();
-    const restants = melanger(FRERES.filter((f) => f !== partant));
-    const ordre = partant === TOUS ? restants : [...restants, partant];   // celui qui part répond en dernier
+    const ordre = melanger(FRERES);
     const claquements = [];
     const rafale = Math.random() < (col.has("special:rafale") ? RAFALE_PROBA : RAFALE_PROBA_MANQUANTE);
     if (rafale) {
@@ -150,11 +147,11 @@
       const comptes = ordre.map((f) => ({ f, n: tiragePondere(CLAQUEMENTS).n }));
       while (comptes.some((c) => c.n > 0)) for (const c of comptes) if (c.n > 0) { claquements.push(c.f); c.n--; }
     }
-    return { partant, ordre, claquements, rafale,
+    return { ordre, claquements, rafale,
       toutes: tirerDistincts(toute, col, Math.max(ordre.length, tiragePondere(ECHANGES_TOUTE).n)),
       deux: tirerCarte(deux, col), nom: tirerCarte(nom, col),
       adjectifs: tirerDistincts(adj, col, tiragePondere(NB_ADJECTIFS).n),
-      annonceurs: melanger(FRERES), dernier: auHasard(FRERES) };
+      annonceurs: melanger(FRERES) };
   }
 
   // ---------- Écrans ----------
@@ -167,7 +164,7 @@
 
   const motHTML = ({ mot, rarete }) => `<span class="mot r-${rarete}">${typo(mot)}</span>`;
   const finir = (html, ponctuation) => `<span class="insecable">${html}${ponctuation}</span>`;   // le point ne part pas seul à la ligne
-  const jeDis = (f) => (f === tirage.partant || tirage.partant === TOUS ? "Et je vous dis…" : "Et je te dis…");
+  const JE_DIS = "Et je vous dis…";
 
   let tirage, etapes, indexEtape, indexClaquement, dernierAppui;
 
@@ -179,16 +176,16 @@
     document.querySelectorAll(".epave, .onomatopee").forEach((el) => el.remove());
   };
 
-  function lancer(partant) {
+  function lancer() {
     nettoyer();
-    tirage = tirerAuRevoir(partant);
-    const tous = partant === TOUS, { ordre, annonceurs: an } = tirage;
+    tirage = tirerAuRevoir();
+    const { ordre, annonceurs: an } = tirage;
     const motsNeant = [elision(tirage.nom.mot).replace(tirage.nom.mot, () => motHTML(tirage.nom)), ...tirage.adjectifs.map(motHTML)];
     const neant = [...motsNeant.slice(0, -1), finir(motsNeant[motsNeant.length - 1], ".")].join(" ");
     etapes = [
-      { titre: "1. La désignation", rubrique: tous ? "Tous se pointent du doigt, en même temps." : `Les autres pointent ${partant} du doigt.`,
-        cible: true, qui: tous ? null : partant, txt: tous ? "Tout le monde" : partant },
-      ...ordre.map((f) => ({ titre: "2. Les politesses", rubrique: "Chacun le dit, y compris celui qui s’en va.", qui: f, txt: jeDis(f) })),
+      { titre: "1. La désignation", rubrique: "Tous se pointent du doigt, en même temps.",
+        cible: true, qui: null, txt: "Tout le monde" },
+      ...ordre.map((f) => ({ titre: "2. Les politesses", rubrique: "Chacun le dit une fois.", qui: f, txt: JE_DIS })),
       // Les frères se répondent, chacun son tour
       ...tirage.toutes.map((t, i) => ({ titre: "2. Les politesses", rubrique: "On se renvoie la politesse.",
         qui: ordre[i % ordre.length], txt: `En toute ${finir(motHTML(t), ".")}`, rarete: t.rarete })),
@@ -199,10 +196,8 @@
         { txt: `Seulement ${neant}`, rarete: ORDRE[rangMax([tirage.nom, ...tirage.adjectifs])] },
       ].map((e, i) => ({ titre: "3. L’annonce", rubrique: "Sur un ton grave.", qui: an[i % an.length], ...e })),
     ];
-    if (tous) etapes[1].rubrique = etapes[2].rubrique = etapes[3].rubrique = "Chacun le dit une fois.";
     indexEtape = 0;
     dernierAppui = 0;
-    $("btn-rejouer").textContent = tous ? "Encore un au revoir général" : `Encore un au revoir à ${partant}`;
     $("btn-claquer").classList.add("cache");
     $("btn-suivant").classList.remove("cache");
     $("consigne").textContent = "Touchez l’écran pour continuer";
@@ -241,7 +236,7 @@
     const e = etapes[indexEtape++];
     if (!e) { demarrerClaquements(); return; }
     const tete = e.cible
-      ? `<p class="doigt" aria-hidden="true">${tirage.partant === TOUS ? "👉👈" : "👉"}</p>`
+      ? `<p class="doigt" aria-hidden="true">👉👈</p>`
       : `<p class="qui"><span class="pastille" aria-hidden="true"></span>${e.qui}</p>`;
     const rare = e.rarete && e.rarete !== "commune";
     mettreEnScene(e.qui, tete + `<p class="phrase">${e.txt}</p>` +
@@ -324,7 +319,7 @@
     montrer("ecran-fin");
     nettoyer();
     plusTard(() => {
-      $("qui-dit").textContent = tirage.partant === TOUS ? "Tous ensemble, très sobrement" : `${tirage.dernier}, très sobrement`;
+      $("qui-dit").textContent = "Tous ensemble, très sobrement";
       $("au-revoir").textContent = "au revoir.";
       $("adieu").classList.add("visible");
     }, 500);
@@ -349,8 +344,8 @@
   function texteAuRevoir() {
     const t = tirage;
     const neant = [elision(t.nom.mot), ...t.adjectifs.map((a) => a.mot)].join(" ");
-    return typo(`${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` +
-      t.ordre.map(jeDis).join(" ") + "\n" +
+    return typo(`👉👈 ${FRERES.slice(0, -1).join(", ")} et ${FRERES[FRERES.length - 1]}\n` +
+      t.ordre.map(() => JE_DIS).join(" ") + "\n" +
       t.toutes.map((x) => `En toute ${x.mot}.`).join(" ") +
       `\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\n${t.deux.mot}…\nSeulement ${neant}.\n` +
       "🫰".repeat(t.claquements.length) + "\n\nau revoir.");
@@ -395,7 +390,6 @@
   const accueil = () => {
     montrer("ecran-accueil");
     if (dernierBouton) dernierBouton.focus({ preventScroll: true });
-    document.querySelectorAll(".btn.frere").forEach((b) => { b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; });
   };
   // L'adresse suit l'écran : le bouton retour du téléphone ramène à l'accueil au lieu de quitter le site.
   const aller = (ancre) => history.pushState({ interne: true }, "", ancre);
@@ -409,17 +403,16 @@
   }
   addEventListener("popstate", suivreAdresse);
 
-  [...FRERES, TOUS].forEach((f) => {
-    const b = document.createElement("button");
-    b.className = "btn frere"; b.innerHTML = `<span class="pastille" aria-hidden="true"></span>${f === TOUS ? "Tout le monde" : f}`;
-    if (f !== TOUS) b.dataset.frere = FRERES.indexOf(f); else b.classList.add("tous");
-    b.onclick = () => { const [x, y] = centreDe(b); eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 30, 7); dernierBouton = b;
-      annulerMinuteries(); plusTard(() => { aller("#ceremonie"); lancer(f); }, 250); };
-    $("choix-freres").appendChild(b);
-  });
+  $("btn-lancer").onclick = () => {
+    const b = $("btn-lancer"), [x, y] = centreDe(b);
+    eclat(x, y, ["#15131f", "#ff3d7f", "#4a5cff"], 30, 7);
+    dernierBouton = b;
+    annulerMinuteries();
+    plusTard(() => { aller("#ceremonie"); lancer(); }, 250);
+  };
   $("btn-suivant").onclick = suivant;
   $("btn-claquer").onclick = claquer;
-  $("btn-rejouer").onclick = () => lancer(tirage.partant);
+  $("btn-rejouer").onclick = lancer;
   $("btn-silence").onclick = apresLeNeant;
   $("btn-partager").onclick = partager;
   // La collection remplace la cérémonie dans l'historique : le retour mène à l'accueil

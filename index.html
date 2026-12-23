@@ -21,7 +21,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div id="neant" aria-hidden="true"></div>
@@ -35,9 +35,8 @@
       <h1 aria-label="Au revoir">au<br>rev<span class="o-neant" aria-hidden="true">o</span>ir</h1>
       <p class="devise">La cérémonie officielle des adieux entre Charles, Vincent et Jean&nbsp;: des politesses, des claquements de doigts, puis le néant.</p>
     </header>
-    <div class="choisir">
-      <h2 class="question" id="question-partant">Qui s’en va&nbsp;?</h2>
-      <div id="choix-freres" class="choix" role="group" aria-labelledby="question-partant"></div>
+    <div class="lancement">
+      <button id="btn-lancer" class="btn">Lancer la cérémonie</button>
       <p class="collection-lien">
         <button id="btn-collection" class="btn lien">Voir ma collection</button>
         <span id="compteur-collection" class="petit"></span>
@@ -70,7 +69,7 @@
       <button id="btn-rejouer" class="btn">Encore un au revoir</button>
       <button id="btn-partager" class="btn secondaire">Partager le texte</button>
       <button id="btn-collection-fin" class="btn lien">Voir ma collection</button>
-      <button id="btn-accueil" class="btn lien">Choisir un autre partant</button>
+      <button id="btn-accueil" class="btn lien">Retour à l’accueil</button>
     </div>
   </section>
 
@@ -86,7 +85,7 @@
 
   <div id="toast" class="cache" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="data.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

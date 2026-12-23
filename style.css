@@ -60,7 +60,9 @@ body {
 
 /* Accueil : le « o » de revoir est le néant. C'est le seul geste fort du site. */
 .frontispice { margin: 1rem 0 2.5rem; }
-.choisir { display: flex; flex-direction: column; }
+#ecran-accueil { justify-content: space-between; }   /* le bouton tombe sous le pouce */
+.lancement { display: flex; flex-direction: column; max-width: 24rem; width: 100%; }
+#btn-lancer { font-size: 1.35rem; padding: 1.2rem 1.75rem; margin: 0 0 .75rem; }
 h1 { font-family: var(--titre); font-weight: 600; font-size: min(27vw, 10rem); white-space: nowrap; line-height: .85;
   letter-spacing: -.03em; margin: 0 0 1.25rem; margin-left: -.06em; }
 .o-neant { display: inline-block; color: transparent; position: relative; }
@@ -73,11 +75,9 @@ h2 { font-family: var(--titre); font-weight: 600; font-size: 3rem; line-height: 
 .devise { color: var(--gris); margin: 0; max-width: 24rem; font-size: 1.05rem; line-height: 1.5; text-wrap: pretty; }
 
 .rubrique { color: var(--gris); margin: 0; font-size: .95rem; }
-.question { font-family: var(--titre); font-weight: 600; font-size: 1.6rem; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 .9rem; }
 .petit { font-size: .9rem; color: var(--gris); font-variant-numeric: tabular-nums; }
 h1, h2, h3 { text-wrap: balance; }
 
-.choix { display: flex; flex-direction: column; width: 100%; margin-bottom: 2.5rem; border-top: 2px solid var(--encre); }
 .btn { font: inherit; font-weight: 600; font-size: 1.05rem; padding: .9rem 1.75rem; border-radius: 999px; border: none; cursor: pointer;
   margin: .35rem 0; color: var(--brume); position: relative; background: var(--encre); transition: transform .15s, background .15s; }
 .btn:hover { background: #2b2840; }
@@ -89,26 +89,9 @@ h1, h2, h3 { text-wrap: balance; }
   text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; align-self: flex-start; }
 .btn.lien:hover { color: var(--encre); }
 
-/* Les frères : grandes lignes, chacun sa couleur */
-.btn.frere { width: 100%; margin: 0; padding: .7rem 0; background: none; color: var(--encre); border-radius: 0; text-align: left;
-  border-bottom: 1px solid var(--filet); font-family: var(--titre); font-weight: 600; font-size: min(2.6rem, 13vw); letter-spacing: -.015em; line-height: 1.1;
-  display: flex; align-items: center; justify-content: space-between; opacity: 0; animation: apparait .4s forwards;
-  transition: color .15s, padding .2s; }
-.btn.frere { justify-content: flex-start; gap: .9rem; }
-.pastille { width: .42em; height: .42em; border-radius: 50%; flex-shrink: 0; background: var(--f, var(--encre)); translate: 0 .04em;
-  transition: scale .2s; }
-.btn.frere.tous .pastille { background: conic-gradient(var(--f0) 0 33%, var(--f1) 0 66%, var(--f2) 0); width: .62em; height: .62em; }
-.btn.frere:hover .pastille, .btn.frere:focus-visible .pastille { scale: 1.25; }
-.btn.frere::after { margin-left: auto; content: "👉"; font-size: 1.6rem; opacity: 0; translate: -.75rem 0; transition: opacity .2s, translate .2s; transform: scaleX(-1); }
-.btn.frere:hover, .btn.frere:focus-visible { color: var(--encre); padding-left: .4rem; background: none; }
-.btn.frere:hover::after, .btn.frere:focus-visible::after { opacity: 1; translate: 0 0; }
-.btn.frere:nth-child(1) { --f: var(--f0); animation-delay: .1s; }
-.btn.frere:nth-child(2) { --f: var(--f1); animation-delay: .18s; }
-.btn.frere:nth-child(3) { --f: var(--f2); animation-delay: .26s; }
-.btn.frere:nth-child(4) { animation-delay: .34s; font-size: 1.5rem; color: var(--gris); padding: 1rem 0; }
+.pastille { width: .42em; height: .42em; border-radius: 50%; flex-shrink: 0; background: var(--f, var(--encre)); translate: 0 .04em; }
 .collection-lien { margin: 0; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
 .collection-lien .btn.lien { margin: 0; padding: .6rem 0; align-self: baseline; }
-@keyframes apparait { to { opacity: 1; } }
 
 /* ---------- Cérémonie : une phrase à la fois, lisible de loin ---------- */
 .plein-ecran { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
@@ -208,15 +191,12 @@ h1, h2, h3 { text-wrap: balance; }
   padding: .6rem 1.3rem; border-radius: 999px; box-shadow: 0 0 0 2px var(--magenta), 0 8px 28px #15131f55;
   animation: entree .4s; white-space: nowrap; }
 
-/* ---------- Grand écran : le titre à gauche, le choix à droite ---------- */
+/* ---------- Grand écran ---------- */
 @media (min-width: 960px) {
-  #ecran-accueil.actif { max-width: 76rem; flex-direction: row; align-items: center; justify-content: space-between; gap: 5rem; padding: 3rem 3rem; }
-  .frontispice { margin: 0; flex: 1 1 auto; }
+  #ecran-accueil.actif { max-width: 46rem; justify-content: center; gap: 2.5rem; padding: 3rem; }
+  .frontispice { margin: 0; }
   h1 { font-size: clamp(10rem, 15vw, 15rem); }
   .devise { font-size: 1.2rem; max-width: 30rem; }
-  .choisir { flex: 0 1 26rem; }
-  .question { font-size: 2rem; }
-  .btn.frere { font-size: min(3rem, 5vw); }
   #titre-partie { font-size: 1.15rem; }
   #scene .qui { font-size: 2.2rem; }
   #ecran-collection { max-width: 52rem; padding-top: 3rem; }
