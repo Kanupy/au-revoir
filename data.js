@@ -8,6 +8,9 @@ const RARETES = {
   legendaire: { label: "Légendaire", poids: 3 },
 };
 
+// Coup de pouce à la collection : part des tirages réservée aux cartes qui manquent encore
+const CHANCE_MANQUANTE = 0.35;
+
 // "En toute ..." (mots féminins)
 const EN_TOUTE = {
   commune: ["amitié", "amabilité", "générosité", "gentillesse", "sympathie", "cordialité", "bonté", "politesse",
@@ -45,11 +48,12 @@ const CLAQUEMENTS = [
   { n: 1, poids: 35 }, { n: 2, poids: 35 }, { n: 3, poids: 20 }, { n: 4, poids: 10 },
 ];
 const RAFALE_PROBA = 0.02;   // 2 % : rafale de 12 claquements en tout
+const RAFALE_PROBA_MANQUANTE = 0.04;   // tant que la carte n'est pas dans la collection
 const RAFALE_TOTAL = 12;
 
-// Nombre de "En toute ..." échangés entre les frères (chacun répond à l'autre)
+// Nombre de "En toute ..." échangés entre les frères (au moins un chacun)
 const ECHANGES_TOUTE = [
-  { n: 2, poids: 35 }, { n: 3, poids: 30 }, { n: 4, poids: 20 }, { n: 5, poids: 10 }, { n: 8, poids: 5 },
+  { n: 3, poids: 55 }, { n: 4, poids: 27 }, { n: 5, poids: 13 }, { n: 8, poids: 5 },
 ];
 
 // Onomatopées affichées à chaque claquement

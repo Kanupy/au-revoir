@@ -11,7 +11,6 @@
   const typo = (txt) => txt.replace(/'/g, "’");
   const cartes = (n) => `${n} carte${n > 1 ? "s" : ""}`;
   const calme = matchMedia("(prefers-reduced-motion: reduce)");   // animations réduites demandées par l'appareil
-  const defiler = (el) => el.scrollIntoView({ behavior: calme.matches ? "auto" : "smooth", block: "end" });
 
   // Minuteries de la cérémonie, annulées si on la quitte en route
   let minuteries = [];
@@ -25,11 +24,19 @@
     for (const x of liste) { if ((r -= x.poids) < 0) return x; }
     return liste[liste.length - 1];
   };
-  const tirerRarete = () => tiragePondere(ORDRE.map((k) => ({ k, poids: RARETES[k].poids }))).k;
-  const tirerDans = (table) => { const rarete = tirerRarete(); return { mot: auHasard(table[rarete]), rarete }; };
-  const tirerDistincts = (table, n) => {
+  const tirerDans = (table) => {
+    const rarete = tiragePondere(ORDRE.filter((k) => table[k].length).map((k) => ({ k, poids: RARETES[k].poids }))).k;
+    return { mot: auHasard(table[rarete]), rarete };
+  };
+  // Une partie des tirages se fait seulement parmi les cartes qui manquent à la collection
+  const tirerCarte = (cat, col) => {
+    const manquantes = Object.fromEntries(ORDRE.map((k) => [k, cat.table[k].filter((mot) => !col.has(`${cat.id}:${mot}`))]));
+    const aide = Math.random() < CHANCE_MANQUANTE && ORDRE.some((k) => manquantes[k].length);
+    return tirerDans(aide ? manquantes : cat.table);
+  };
+  const tirerDistincts = (cat, col, n) => {
     const res = [], pris = new Set();
-    while (res.length < n) { const x = tirerDans(table); if (!pris.has(x.mot)) { pris.add(x.mot); res.push(x); } }
+    while (res.length < n) { const x = tirerCarte(cat, col); if (!pris.has(x.mot)) { pris.add(x.mot); res.push(x); } }
     return res;
   };
   const melanger = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -93,7 +100,8 @@
   }
   const centreDe = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const flash = (couleur = "#fff") => { if (calme.matches) return; const f = $("flash"); f.style.background = couleur; f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); };
-  const secouer = (fort) => { if (calme.matches) return; const b = document.body, c = fort ? "secoue-fort" : "secoue"; b.classList.remove("secoue", "secoue-fort"); void b.offsetWidth; b.classList.add(c); };
+  // On secoue <main> et pas <body> : sinon les éléments fixes se décalent et la page saute sur téléphone
+  const secouer = (fort) => { if (calme.matches) return; const b = document.querySelector("main"), c = fort ? "secoue-fort" : "secoue"; b.classList.remove("secoue", "secoue-fort"); void b.offsetWidth; b.classList.add(c); };
 
   function dessinerEtoile(c, x, y, r) {
     c.beginPath();
@@ -129,111 +137,133 @@
   // ---------- Tirage d'un au revoir ----------
   const elision = (nom) => (/^[aeiouyéèêâîôûœh]/i.test(nom) ? "l’" + nom : "le " + nom);
 
+  // Les trois frères sont toujours là, et celui qui part participe comme les autres.
   function tirerAuRevoir(partant) {
-    const restants = melanger(partant === TOUS ? FRERES : FRERES.filter((f) => f !== partant));
-    const nbToute = Math.max(restants.length, tiragePondere(ECHANGES_TOUTE).n);
-    const toutes = tirerDistincts(EN_TOUTE, nbToute);
-    const deux = tirerDans(DEUX_DERNIERS);
-    const nom = tirerDans(NEANT_NOMS);
-    const adjectifs = tirerDistincts(NEANT_ADJECTIFS, tiragePondere(NB_ADJECTIFS).n);
+    const [toute, deux, nom, adj] = CATEGORIES, col = lireCollection();
+    const restants = melanger(FRERES.filter((f) => f !== partant));
+    const ordre = partant === TOUS ? restants : [...restants, partant];   // celui qui part répond en dernier
     const claquements = [];
-    const rafale = Math.random() < RAFALE_PROBA;
+    const rafale = Math.random() < (col.has("special:rafale") ? RAFALE_PROBA : RAFALE_PROBA_MANQUANTE);
     if (rafale) {
-      for (let i = 0; i < RAFALE_TOTAL; i++) claquements.push(restants[i % restants.length]);
+      for (let i = 0; i < RAFALE_TOTAL; i++) claquements.push(ordre[i % ordre.length]);
     } else {
-      const comptes = restants.map((f) => ({ f, n: tiragePondere(CLAQUEMENTS).n }));
+      const comptes = ordre.map((f) => ({ f, n: tiragePondere(CLAQUEMENTS).n }));
       while (comptes.some((c) => c.n > 0)) for (const c of comptes) if (c.n > 0) { claquements.push(c.f); c.n--; }
     }
-    return { partant, restants, toutes, deux, nom, adjectifs, claquements, rafale };
+    return { partant, ordre, claquements, rafale,
+      toutes: tirerDistincts(toute, col, Math.max(ordre.length, tiragePondere(ECHANGES_TOUTE).n)),
+      deux: tirerCarte(deux, col), nom: tirerCarte(nom, col),
+      adjectifs: tirerDistincts(adj, col, tiragePondere(NB_ADJECTIFS).n),
+      annonceurs: melanger(FRERES), dernier: auHasard(FRERES) };
   }
 
   // ---------- Écrans ----------
+  // Le fond prend une teinte de la couleur du frère qui a la parole (même ordre que FRERES)
+  const BRUME = "#e7e5ef", TEINTES = ["#ebcadd", "#cecff2", "#ebd6ce"];
+  const couleurFond = (c) => { document.body.style.backgroundColor = c; document.querySelector('meta[name="theme-color"]').content = c; };
   const montrer = (id) => { document.querySelectorAll(".ecran").forEach((e) => e.classList.remove("actif")); $(id).classList.add("actif"); window.scrollTo(0, 0);
-    document.querySelector('meta[name="theme-color"]').content = id === "ecran-fin" ? "#000000" : "#e7e5ef"; };
+    couleurFond(id === "ecran-fin" ? "#000000" : BRUME); };
   const toast = (txt) => { const t = $("toast"); t.textContent = txt; t.classList.add("cache"); void t.offsetWidth; t.classList.remove("cache"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("cache"), 2200); };
 
-  const motHTML = ({ mot, rarete }, badge = true) =>
-    `<span class="mot r-${rarete}">${typo(mot)}</span>` +
-    (badge && rarete !== "commune" ? `<span class="badge r-${rarete}">${RARETES[rarete].label}</span>` : "");
+  const motHTML = ({ mot, rarete }) => `<span class="mot r-${rarete}">${typo(mot)}</span>`;
+  const finir = (html, ponctuation) => `<span class="insecable">${html}${ponctuation}</span>`;   // le point ne part pas seul à la ligne
+  const jeDis = (f) => (f === tirage.partant || tirage.partant === TOUS ? "Et je vous dis…" : "Et je te dis…");
 
-  let tirage, etapes, indexEtape, indexClaquement;
+  let tirage, etapes, indexEtape, indexClaquement, dernierAppui;
+
+  // Le néant : un disque qui grossit à chaque phrase, sert aux claquements, puis avale tout. 0 = absent, 1 = taille du bouton.
+  const grossirNeant = (taille) => { const n = $("neant"); n.classList.remove("vorace"); n.style.setProperty("--taille", taille); };
+  const nettoyer = () => {
+    annulerMinuteries();
+    grossirNeant(0);
+    document.querySelectorAll(".epave, .onomatopee").forEach((el) => el.remove());
+  };
 
   function lancer(partant) {
-    annulerMinuteries();
+    nettoyer();
     tirage = tirerAuRevoir(partant);
-    $("trou-noir").classList.remove("ouvert", "vorace");
-    document.querySelectorAll(".aspiree").forEach((el) => { el.classList.remove("aspiree"); el.style.animationDelay = ""; });
-    $("cible").textContent = nomCible(partant);
-    document.querySelector("#pointage .doigt").textContent = partant === TOUS ? "👉👈" : "👉";
-    $("pointage").classList.toggle("tous", partant === TOUS);
-    $("rubrique-pointage").textContent = partant === TOUS
-      ? "Tous se pointent du doigt, en même temps."
-      : `Les autres pointent ${partant} du doigt.`;
-    $("lignes").innerHTML = "";
-    $("zone-claquement").classList.add("cache");
-    $("btn-suivant").classList.remove("cache");
-    const r = tirage.restants, qui = (i) => r[i % r.length];
-    const neant = elision(tirage.nom.mot).replace(tirage.nom.mot, () => motHTML(tirage.nom, false)) +
-      tirage.adjectifs.map((a) => " " + motHTML(a, false)).join("");
-    const rgNeant = rangMax([tirage.nom, ...tirage.adjectifs]);
-    const badgeNeant = rgNeant > 0 ? `<span class="badge r-${ORDRE[rgNeant]}">${RARETES[ORDRE[rgNeant]].label}</span>` : "";
-    const debut = Math.floor(Math.random() * r.length);
+    const tous = partant === TOUS, { ordre, annonceurs: an } = tirage;
+    const motsNeant = [elision(tirage.nom.mot).replace(tirage.nom.mot, () => motHTML(tirage.nom)), ...tirage.adjectifs.map(motHTML)];
+    const neant = [...motsNeant.slice(0, -1), finir(motsNeant[motsNeant.length - 1], ".")].join(" ");
     etapes = [
-      ...r.map((f, i) => ({ ...(i === 0 && { partie: `<span class="num">2.</span>Les politesses`, rubrique: "Chacun parle au moins une fois. Ensuite, on se renvoie la politesse." }), qui: f, txt: partant === TOUS ? "Et je vous dis…" : "Et je te dis…" })),
+      { titre: "1. La désignation", rubrique: tous ? "Tous se pointent du doigt, en même temps." : `Les autres pointent ${partant} du doigt.`,
+        cible: true, qui: tous ? null : partant, txt: tous ? "Tout le monde" : partant },
+      ...ordre.map((f) => ({ titre: "2. Les politesses", rubrique: "Chacun le dit, y compris celui qui s’en va.", qui: f, txt: jeDis(f) })),
       // Les frères se répondent, chacun son tour
-      ...tirage.toutes.map((t, i) => ({ qui: qui(debut + i), txt: `En toute ${motHTML(t)}.`, rarete: t.rarete })),
-      { partie: `<span class="num">3.</span>L’annonce`, rubrique: "Sur un ton grave.", qui: auHasard(r), txt: "Ça sera très rapide." },
-      { qui: auHasard(r), txt: "Après, il n’y aura plus rien." },
-      { qui: auHasard(r), txt: `<span class="mot r-${tirage.deux.rarete}">${tirage.deux.mot}</span>…` +
-          (tirage.deux.rarete !== "commune" ? `<span class="badge r-${tirage.deux.rarete}">${RARETES[tirage.deux.rarete].label}</span>` : ""), rarete: tirage.deux.rarete },
-      { qui: auHasard(r), txt: `Seulement ${neant}.${badgeNeant}`, rarete: ORDRE[rgNeant], neant: true },
-      { claquements: true },
+      ...tirage.toutes.map((t, i) => ({ titre: "2. Les politesses", rubrique: "On se renvoie la politesse.",
+        qui: ordre[i % ordre.length], txt: `En toute ${finir(motHTML(t), ".")}`, rarete: t.rarete })),
+      ...[
+        { txt: "Ça sera très rapide." },
+        { txt: "Après, il n’y aura plus rien." },
+        { txt: `${motHTML(tirage.deux)}…`, rarete: tirage.deux.rarete },
+        { txt: `Seulement ${neant}`, rarete: ORDRE[rangMax([tirage.nom, ...tirage.adjectifs])] },
+      ].map((e, i) => ({ titre: "3. L’annonce", rubrique: "Sur un ton grave.", qui: an[i % an.length], ...e })),
     ];
+    if (tous) etapes[1].rubrique = etapes[2].rubrique = etapes[3].rubrique = "Chacun le dit une fois.";
     indexEtape = 0;
-    $("btn-rejouer").textContent = partant === TOUS ? "Encore un au revoir général" : `Encore un au revoir à ${partant}`;
+    dernierAppui = 0;
+    $("btn-rejouer").textContent = tous ? "Encore un au revoir général" : `Encore un au revoir à ${partant}`;
+    $("btn-claquer").classList.add("cache");
+    $("btn-suivant").classList.remove("cache");
+    $("consigne").textContent = "Touchez l’écran pour continuer";
     montrer("ecran-ceremonie");
     $("btn-suivant").focus({ preventScroll: true });
-    plusTard(() => { const [x, y] = centreDe($("cible")); eclat(x, y, ["#15131f", "#ff3d7f"], 25, 6); }, 300);
     suivant();
+    plusTard(() => { const [x, y] = centreDe($("scene").querySelector(".phrase")); eclat(x, y, ["#15131f", "#ff3d7f"], 25, 6); }, 300);
+  }
+
+  // Remplace ce qui est affiché, dans la couleur du frère concerné
+  function mettreEnScene(qui, html, titre, rubrique) {
+    const s = $("scene"), rang = FRERES.indexOf(qui);
+    $("titre-partie").textContent = titre;
+    $("rubrique").textContent = rubrique;
+    s.dataset.frere = rang;
+    s.innerHTML = html;
+    couleurFond(TEINTES[rang] || BRUME);
+    ajusterPhrase();
+  }
+  // La phrase est écrite aussi grand que l'écran le permet
+  function ajusterPhrase() {
+    const s = $("scene"), p = s.querySelector(".phrase");
+    if (!p) return;
+    let taille = Math.min(innerWidth * .19, innerHeight * .16, 128);
+    do { p.style.fontSize = taille + "px"; taille -= 2; } while (taille > 18 && (p.scrollWidth > p.clientWidth || s.scrollHeight > s.clientHeight));
+  }
+  addEventListener("resize", ajusterPhrase);
+  if (document.fonts) {   // charger l'italique d'avance, et recalculer si une police arrive en retard
+    document.fonts.load("italic 600 1em Jost").catch(() => {});
+    document.fonts.addEventListener("loadingdone", ajusterPhrase);
   }
 
   function suivant() {
+    if (Date.now() - dernierAppui < 300) return;   // un double appui ne doit pas faire sauter une phrase
+    dernierAppui = Date.now();
     const e = etapes[indexEtape++];
-    if (!e) return;
-    if (e.claquements) { demarrerClaquements(); return; }
-    if (e.partie) ajouterRubrique(e.partie, e.rubrique);
-    const div = document.createElement("div");
-    div.className = "ligne";
-    div.dataset.frere = FRERES.indexOf(e.qui);
-    div.innerHTML = `<span class="qui">${e.qui}</span><span class="dit">${e.txt}</span>`;
-    $("lignes").appendChild(div);
-    defiler(div);
-    if (e.neant) $("trou-noir").classList.add("ouvert");
-    if (e.rarete && e.rarete !== "commune") plusTard(() => effetRarete(div, e.rarete), 350);
-  }
-
-  function ajouterRubrique(partie, rubrique) {
-    const d = document.createElement("div");
-    d.className = "entete-partie";
-    d.innerHTML = `<h2 class="titre-partie">${partie}</h2>` + (rubrique ? `<p class="rubrique">${rubrique}</p>` : "");
-    $("lignes").appendChild(d);
+    if (!e) { demarrerClaquements(); return; }
+    const tete = e.cible
+      ? `<p class="doigt" aria-hidden="true">${tirage.partant === TOUS ? "👉👈" : "👉"}</p>`
+      : `<p class="qui"><span class="pastille" aria-hidden="true"></span>${e.qui}</p>`;
+    const rare = e.rarete && e.rarete !== "commune";
+    mettreEnScene(e.qui, tete + `<p class="phrase">${e.txt}</p>` +
+      (rare ? `<p class="badge r-${e.rarete}">${RARETES[e.rarete].label}</p>` : ""), e.titre, e.rubrique);
+    grossirNeant(.08 + .52 * indexEtape / etapes.length);
+    if (rare) plusTard(() => effetRarete($("scene").querySelector(".phrase"), e.rarete), 250);
   }
 
   function demarrerClaquements() {
-    ajouterRubrique(`<span class="num">4.</span>Les claquements`, "Chacun claque des doigts à son tour. Appuyez sur le disque pour claquer.");
     indexClaquement = 0;
+    grossirNeant(1);
     $("btn-suivant").classList.add("cache");
-    $("zone-claquement").classList.remove("cache");
+    $("btn-claquer").classList.remove("cache");
     if (tirage.rafale) { toast("✨ Rafale légendaire ✨"); flash("#ffd35a"); confettis(120); secouer(true); }
     majClaquement();
     $("btn-claquer").focus({ preventScroll: true });
-    defiler($("zone-claquement"));
   }
   function majClaquement() {
     const reste = tirage.claquements.length - indexClaquement;
     const qui = tirage.claquements[indexClaquement];
-    $("tour-claquement").innerHTML = `Au tour de <span class="nom" data-frere="${FRERES.indexOf(qui)}">${qui}</span>`;
-    $("reste-claquement").textContent = reste > 1 ? `Encore ${reste} claquements` : "Dernier claquement";
+    mettreEnScene(qui, `<p class="qui">Au tour de</p><p class="phrase nom">${qui}</p>`, "4. Les claquements", "Claquez des doigts et touchez le disque.");
+    $("consigne").textContent = reste > 1 ? `Encore ${reste} claquements` : "Dernier claquement";
   }
   function claquer() {
     claquerSon();
@@ -247,25 +277,32 @@
     o.style.setProperty("--r", (Math.random() * 30 - 15) + "deg");
     document.body.appendChild(o); setTimeout(() => o.remove(), 900);
     indexClaquement++;
-    if (indexClaquement >= tirage.claquements.length) { $("zone-claquement").classList.add("cache"); plusTard(aspirer, 500); }
-    else majClaquement();
+    if (indexClaquement >= tirage.claquements.length) {
+      b.classList.add("cache"); $("consigne").textContent = ""; $("scene").innerHTML = "";
+      $("titre-partie").textContent = $("rubrique").textContent = "";
+      plusTard(aspirer, 500);
+    } else majClaquement();
   }
 
-  // Tout est aspiré dans le néant, puis : au revoir.
+  // Tout ce qui a été dit réapparaît et tombe dans le néant, puis : au revoir.
   function aspirer() {
-    $("trou-noir").classList.add("ouvert", "vorace");
-    const cx = innerWidth / 2, cy = innerHeight / 2;
-    document.querySelectorAll("#lignes > *, #pointage, #ecran-ceremonie > .titre-partie, #rubrique-pointage").forEach((el, i) => {
-      const [x, y] = centreDe(el);
-      el.style.setProperty("--dx", cx - x + "px"); el.style.setProperty("--dy", cy - y + "px");
-      el.style.animationDelay = i * 60 + "ms";
-      el.classList.add("aspiree");
+    const [cx, cy] = centreDe($("neant"));
+    const dits = etapes.map((e) => e.txt.replace(/<[^>]+>/g, ""));
+    dits.forEach((txt, i) => {
+      const el = document.createElement("p");
+      el.className = "epave"; el.setAttribute("aria-hidden", "true"); el.textContent = txt;
+      document.body.appendChild(el);
+      const x = Math.random() * Math.max(0, innerWidth - el.offsetWidth - 24) + 12;
+      const y = innerHeight * (.04 + .55 * i / dits.length);
+      el.style.left = x + "px"; el.style.top = y + "px";
+      el.style.setProperty("--dx", cx - x - el.offsetWidth / 2 + "px"); el.style.setProperty("--dy", cy - y - el.offsetHeight / 2 + "px");
+      el.style.animationDelay = (dits.length - i) * 45 + "ms";
     });
-    plusTard(fin, 1900);
+    plusTard(() => $("neant").classList.add("vorace"), 700);
+    plusTard(fin, 2300);
   }
 
   function fin() {
-    $("trou-noir").classList.remove("ouvert", "vorace");
     const col = lireCollection();
     const nouvelles = [];
     const ajoute = (cle, item) => { if (!col.has(cle)) { col.add(cle); nouvelles.push(item); } };
@@ -275,30 +312,45 @@
     tirage.adjectifs.forEach((a) => ajoute("adj:" + a.mot, a));
     if (tirage.rafale) ajoute("special:rafale", { mot: "Rafale de 12 claquements", rarete: "legendaire" });
     sauverCollection(col);
+    majCompteur();
 
     nouvelles.sort((a, b) => ORDRE.indexOf(a.rarete) - ORDRE.indexOf(b.rarete));
+    tirage.nouvelles = nouvelles;
+    $("qui-dit").textContent = $("au-revoir").textContent = "";
+    $("adieu").classList.remove("cache", "visible");
+    $("consigne-fin").classList.remove("cache", "visible");
+    $("btn-silence").classList.add("cache");
+    $("apres").classList.add("cache");
+    montrer("ecran-fin");
+    nettoyer();
+    plusTard(() => {
+      $("qui-dit").textContent = tirage.partant === TOUS ? "Tous ensemble, très sobrement" : `${tirage.dernier}, très sobrement`;
+      $("au-revoir").textContent = "au revoir.";
+      $("adieu").classList.add("visible");
+    }, 500);
+    plusTard(() => { $("btn-silence").classList.remove("cache"); $("btn-silence").focus({ preventScroll: true }); }, 1800);
+    plusTard(() => $("consigne-fin").classList.add("visible"), 5000);
+  }
+
+  function apresLeNeant() {
+    annulerMinuteries();
+    const { nouvelles } = tirage;
+    ["adieu", "consigne-fin", "btn-silence"].forEach((id) => $(id).classList.add("cache"));
     $("decouvertes").innerHTML = nouvelles.length
       ? `<p class="decouvertes-titre">${nouvelles.length > 1 ? "Nouvelles cartes" : "Nouvelle carte"}</p>` +
         nouvelles.map((n, i) => `<span class="carte retournee r-${n.rarete}" style="animation-delay:${i * 150}ms">${typo(n.mot)}</span>`).join("")
       : `<p class="petit">Aucune nouvelle carte. Le néant, encore.</p>`;
-    const ar = $("au-revoir"); ar.classList.remove("visible");
-    $("apres").classList.add("cache");
-    montrer("ecran-fin");
-    plusTard(() => ar.classList.add("visible"), 400);
-    plusTard(() => {
-      $("apres").classList.remove("cache");
-      $("btn-rejouer").focus({ preventScroll: true });
-      const meilleure = rangMax(nouvelles);
-      if (meilleure >= 2) plusTard(() => effetRarete($("decouvertes"), ORDRE[meilleure]), nouvelles.length * 150);
-    }, 3200);
-    majCompteur();
+    $("apres").classList.remove("cache");
+    $("btn-rejouer").focus({ preventScroll: true });
+    const meilleure = rangMax(nouvelles);
+    if (meilleure >= 2) plusTard(() => effetRarete($("decouvertes"), ORDRE[meilleure]), nouvelles.length * 150);
   }
 
   function texteAuRevoir() {
     const t = tirage;
     const neant = [elision(t.nom.mot), ...t.adjectifs.map((a) => a.mot)].join(" ");
     return typo(`${t.partant === TOUS ? "👉👈" : "👉"} ${nomCible(t.partant)}\n` +
-      t.restants.map(() => (t.partant === TOUS ? "Et je vous dis…" : "Et je te dis…")).join(" ") + "\n" +
+      t.ordre.map(jeDis).join(" ") + "\n" +
       t.toutes.map((x) => `En toute ${x.mot}.`).join(" ") +
       `\nÇa sera très rapide.\nAprès, il n'y aura plus rien.\n${t.deux.mot}…\nSeulement ${neant}.\n` +
       "🫰".repeat(t.claquements.length) + "\n\nau revoir.");
@@ -311,7 +363,8 @@
     } catch (e) { if (e.name !== "AbortError") toast("Partage bloqué. Autorisez le presse-papiers."); }
   }
 
-  const INCONNUE = `<span class="carte inconnue" aria-hidden="true">???</span>`;
+  // Une carte inconnue garde la couleur de sa rareté : on sait ce qu'il reste à trouver
+  const inconnue = (r) => `<span class="carte inconnue r-${r}"><span aria-hidden="true">???</span><span class="invisible">${RARETES[r].label} à découvrir</span></span>`;
   function afficherCollection() {
     const col = lireCollection(), total = totalCartes();
     $("progression").innerHTML = `${cartes(col.size)} ${col.size > 1 ? "découvertes" : "découverte"} sur ${total}<div class="barre"><div style="width:0"></div></div>`;
@@ -319,14 +372,18 @@
     for (const c of CATEGORIES) {
       html += `<div class="categorie"><h3>${c.titre}</h3><div class="cartes">`;
       for (const r of ORDRE) for (const mot of c.table[r]) {
-        html += col.has(`${c.id}:${mot}`) ? `<span class="carte r-${r}">${typo(mot)}</span>` : INCONNUE;
+        html += col.has(`${c.id}:${mot}`) ? `<span class="carte r-${r}">${typo(mot)}</span>` : inconnue(r);
       }
       html += "</div></div>";
     }
     html += `<div class="categorie"><h3>Spécial</h3><div class="cartes">` +
-      (col.has("special:rafale") ? `<span class="carte r-legendaire">Rafale de 12 claquements</span>` : INCONNUE) +
+      (col.has("special:rafale") ? `<span class="carte r-legendaire">Rafale de 12 claquements</span>` : inconnue("legendaire")) +
       "</div></div>";
     $("grille-collection").innerHTML = html;
+    $("legende").innerHTML = ORDRE.map((r) => {
+      const cles = CATEGORIES.flatMap((c) => c.table[r].map((mot) => `${c.id}:${mot}`)).concat(r === "legendaire" ? ["special:rafale"] : []);
+      return `<li class="r-${r}">${RARETES[r].label} <b>${cles.filter((k) => col.has(k)).length}/${cles.length}</b></li>`;
+    }).join("");
     montrer("ecran-collection");
     $("titre-collection").focus({ preventScroll: true });
     setTimeout(() => { $("progression").querySelector(".barre div").style.width = (100 * col.size / total) + "%"; }, 100);
@@ -336,7 +393,6 @@
   // ---------- Initialisation ----------
   let dernierBouton;   // pour rendre le focus au bouton d'où l'on est parti
   const accueil = () => {
-    $("trou-noir").classList.remove("ouvert", "vorace");
     montrer("ecran-accueil");
     if (dernierBouton) dernierBouton.focus({ preventScroll: true });
     document.querySelectorAll(".btn.frere").forEach((b) => { b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; });
@@ -346,7 +402,7 @@
   const viderAncre = () => history.replaceState(null, "", location.href.split("#")[0]);
   const retourAccueil = () => { if (history.state && history.state.interne) history.back(); else { viderAncre(); suivreAdresse(); } };
   function suivreAdresse() {
-    annulerMinuteries();
+    nettoyer();
     if (location.hash === "#collection") { afficherCollection(); return; }
     if (location.hash) viderAncre();   // une cérémonie ne se reprend pas en cours de route
     accueil();
@@ -364,7 +420,10 @@
   $("btn-suivant").onclick = suivant;
   $("btn-claquer").onclick = claquer;
   $("btn-rejouer").onclick = () => lancer(tirage.partant);
+  $("btn-silence").onclick = apresLeNeant;
   $("btn-partager").onclick = partager;
+  // La collection remplace la cérémonie dans l'historique : le retour mène à l'accueil
+  $("btn-collection-fin").onclick = () => { annulerMinuteries(); particules = []; history.replaceState(history.state, "", "#collection"); afficherCollection(); };
   $("btn-accueil").onclick = retourAccueil;
   $("btn-collection").onclick = () => { annulerMinuteries(); dernierBouton = $("btn-collection"); aller("#collection"); afficherCollection(); };
   $("btn-retour-collection").onclick = retourAccueil;
